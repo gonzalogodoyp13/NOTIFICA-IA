@@ -297,6 +297,8 @@ const RolHeaderDataSchema = z.object({
     numero: z.string(),
     estado: estadoRolEnum,
     createdAt: z.string(),
+    competencia: z.string().nullish(),
+    corte: z.string().nullish(),
   }),
   tribunal: TribunalSchema,
 })

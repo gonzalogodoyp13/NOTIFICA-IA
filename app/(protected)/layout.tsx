@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { AuthResolutionError, getCachedAuthenticatedUser } from '@/lib/auth-server'
 import { getAbogadoAccount } from '@/lib/auth/abogadoAccount'
+import { isOjvMockEnabled } from '@/lib/ojv/connector'
 import TopBar from './_components/TopBar'
 import ProtectedQueryProvider from './_components/ProtectedQueryProvider'
 
@@ -32,7 +33,8 @@ export default async function ProtectedLayout({
 
   // Render children if authenticated
   return (
-    <ProtectedQueryProvider key={`${user.id}:${user.officeId}`} userId={user.id} officeId={user.officeId} initialCacheRevision={user.officeCacheRevision}>
+    <ProtectedQueryProvider key={`${user.id}:${user.officeId}`} userId={user.id} officeId={user.officeId}
+      initialCacheRevision={user.officeCacheRevision} ojvMockEnabled={isOjvMockEnabled()}>
       <TopBar />
       <main>{children}</main>
     </ProtectedQueryProvider>

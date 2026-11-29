@@ -127,7 +127,8 @@ export default function EditarDemandaPage() {
 
   const selectedBancoName = useMemo(() => bancos.find(b => b.id === Number(bancoId))?.nombre || '', [bancoId, bancos])
   const caratulaPrefix = manualBankEnabled ? manualBankName.trim() : selectedBancoName.trim()
-  const caratula = caratulaDetalle.trim() ? `${caratulaPrefix}/${caratulaDetalle.trim()}` : caratulaPrefix
+  const detalle = caratulaDetalle.trim()
+  const caratula = caratulaPrefix && detalle ? `${caratulaPrefix}/${detalle}` : detalle || caratulaPrefix
 
   const fetchRolData = useCallback(async () => {
     try {
@@ -212,26 +213,19 @@ export default function EditarDemandaPage() {
 
   useEffect(() => {
     if (!rolData || hasPrefilledRef.current || !optionsLoaded) return
-    if (bancos.length === 0 || tribunales.length === 0) return
-
-    const matchingTribunal = rolData.tribunal
-      ? tribunales.find((t) => t.id === rolData.tribunal?.id)
-      : null
-
     const savedCaratula = rolData.demanda?.caratula || ''
     const separator = savedCaratula.indexOf('/')
-    const prefix = separator >= 0 ? savedCaratula.slice(0, separator) : savedCaratula
-    const bancoFromCaratula = bancos.find(b => b.nombre.toLowerCase() === prefix.trim().toLowerCase())
-    const onlyBanco = rolData.abogado?.bancos?.length === 1 ? rolData.abogado.bancos[0].banco : null
-    const selectedBancoId = rolData.demanda?.bancoId ?? bancoFromCaratula?.id ?? onlyBanco?.id ?? null
+    const hasDetail = separator > 0 && separator < savedCaratula.length - 1
+    const prefix = hasDetail ? savedCaratula.slice(0, separator) : savedCaratula
+    const selectedBancoId = rolData.demanda?.bancoId
     const bankName = bancos.find(b => b.id === selectedBancoId)?.nombre || ''
-    setCaratulaDetalle(separator >= 0 ? savedCaratula.slice(separator + 1) : '')
+    setCaratulaDetalle(hasDetail ? savedCaratula.slice(separator + 1) : '')
     setManualBankEnabled(prefix !== bankName)
     setManualBankName(prefix !== bankName ? prefix : '')
 
     setFormData({
       rol: rolData.rol?.numero || '',
-      tribunalId: matchingTribunal ? String(matchingTribunal.id) : '',
+      tribunalId: rolData.tribunal?.id ?? '',
       cuantia: rolData.demanda?.cuantia ? String(Math.floor(rolData.demanda.cuantia)) : '',
       abogadoId: rolData.abogado?.id ? String(rolData.abogado.id) : '',
       materiaId: rolData.demanda?.materia?.id ? String(rolData.demanda.materia.id) : '',
@@ -254,7 +248,7 @@ export default function EditarDemandaPage() {
     }
 
     hasPrefilledRef.current = true
-  }, [bancos, optionsLoaded, rolData, tribunales])
+  }, [bancos, optionsLoaded, rolData])
 
   useEffect(() => {
     if (!bancoId) {
@@ -348,8 +342,8 @@ export default function EditarDemandaPage() {
       // Calculate caratula from banco if not already set
       const finalCaratula = caratula
       
-      if (!formData.rol || !formData.tribunalId || !bancoId || !caratulaPrefix || !finalCaratula) {
-        throw new Error('ROL, Tribunal y Banco son requeridos')
+      if (!formData.rol.trim() || !finalCaratula) {
+        throw new Error('ROL y Carátula son requeridos')
       }
 
       if (!rolData?.demanda?.id) {
@@ -367,9 +361,9 @@ export default function EditarDemandaPage() {
 
       const payload = {
         rol: formData.rol,
-        tribunalId: formData.tribunalId,
+        tribunalId: formData.tribunalId || null,
         caratula: finalCaratula,
-        bancoId: Number(bancoId),
+        bancoId: bancoId ? Number(bancoId) : null,
         cuantia: formData.cuantia ? cleanCuantiaInput(formData.cuantia) : null,
         abogadoId: formData.abogadoId ? Number(formData.abogadoId) : null,
         materiaId: formData.materiaId ? Number(formData.materiaId) : null,
@@ -475,11 +469,10 @@ export default function EditarDemandaPage() {
               {/* Banco */}
               <div>
                 <label htmlFor="bancoId" className="block text-sm font-medium text-gray-700 mb-2">
-                  Banco *
+                  Banco
                 </label>
                 <select
                   id="bancoId"
-                  required
                   value={bancoId}
                   onChange={(e) => handleBancoChange(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -527,7 +520,6 @@ export default function EditarDemandaPage() {
                     <input
                       type="text"
                       aria-label="Banco manual de la carátula"
-                      required
                       value={manualBankName}
                       onChange={(event) => setManualBankName(event.target.value)}
                       className="min-w-0 rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -547,7 +539,6 @@ export default function EditarDemandaPage() {
                   <input
                     id="caratula-detalle"
                     type="text"
-                    required={Boolean(rolData.demanda?.caratula?.includes('/'))}
                     value={caratulaDetalle}
                     onChange={(event) => setCaratulaDetalle(event.target.value)}
                     className="min-w-0 rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -566,16 +557,18 @@ export default function EditarDemandaPage() {
               {/* Tribunal */}
               <div>
                 <label htmlFor="tribunalId" className="block text-sm font-medium text-gray-700 mb-2">
-                  Tribunal *
+                  Tribunal
                 </label>
                 <select
                   id="tribunalId"
-                  required
                   value={formData.tribunalId}
                   onChange={(e) => setFormData({ ...formData, tribunalId: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value="">Seleccionar tribunal</option>
+                  {rolData.tribunal && !tribunales.some(tribunal => tribunal.id === rolData.tribunal?.id) && (
+                    <option value={rolData.tribunal.id}>{rolData.tribunal.nombre}</option>
+                  )}
                   {tribunales.map((tribunal) => (
                     <option key={tribunal.id} value={tribunal.id}>
                       {tribunal.nombre}

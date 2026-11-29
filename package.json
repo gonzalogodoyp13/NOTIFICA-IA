@@ -2,10 +2,14 @@
   "name": "notifica-ia",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "ojv:browser:build": "node scripts/build-ojv-browser.mjs",
     "lint": "next lint",
     "check:utf8": "node scripts/check-utf8.mjs",
     "check:auth-audit": "node scripts/verify-auth-audit.mjs",
@@ -46,15 +50,18 @@
     "@tanstack/react-query": "^5.90.7",
     "@types/mailparser": "^3.4.6",
     "@vercel/functions": "3.11.1",
+    "ai": "7.0.183",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
+    "htmlparser2": "10.1.0",
     "imapflow": "2.11.0",
     "lucide-react": "^1.6.0",
     "mailparser": "3.14.3",
     "next": "15.5.29",
     "nodemailer": "10.5.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.5.0",
@@ -74,6 +81,7 @@
     "tailwindcss": "^3.4.6",
     "ts-node": "^10.9.2",
     "typescript": "^5.5.3",
+    "vite": "8.3.8",
     "vitest": "^4.1.9"
   },
   "overrides": {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withRequestTiming } from '@/lib/api/requestTiming'
 import { getAbogadoAccount } from '@/lib/auth/abogadoAccount'
 import { ajusteAbogadoSchema } from '@/lib/encargos/ajustes'
 import { prisma } from '@/lib/prisma'
@@ -11,6 +12,10 @@ function respuesta(body: object, status = 200) {
 }
 
 export async function POST(request: NextRequest) {
+  return withRequestTiming(request, 'abogados.ajustes.update', () => saveSettings(request))
+}
+
+async function saveSettings(request: NextRequest) {
   try {
     requireSameOrigin(request)
     const account = await getAbogadoAccount()

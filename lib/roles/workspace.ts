@@ -29,6 +29,8 @@ export async function loadRoleHeaderData(roleId: string, officeId: number) {
       numero: rolCausa.rol,
       estado: rolCausa.estado,
       createdAt: rolCausa.createdAt.toISOString(),
+      competencia: rolCausa.competencia,
+      corte: rolCausa.corte,
     },
     tribunal: rolCausa.tribunal
       ? {

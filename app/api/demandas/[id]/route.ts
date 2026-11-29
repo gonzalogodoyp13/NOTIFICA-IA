@@ -45,9 +45,9 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
     const { rol, tribunalId, caratula, cuantia, abogadoId, materiaId, ejecutados, procuradorId } = body
     const normalizedRol = normalizeRol(rol)
 
-    if (!normalizedRol || !tribunalId || !caratula) {
+    if (!normalizedRol || typeof caratula !== 'string' || !caratula.trim()) {
       return NextResponse.json(
-        { ok: false, error: 'rol, tribunalId y caratula son requeridos' },
+        { ok: false, error: 'ROL y Carátula son requeridos' },
         { status: 400 }
       )
     }
@@ -67,14 +67,14 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
     }
 
     const tribunalIdValue = typeof tribunalId === 'string' ? tribunalId.trim() : ''
-    const tribunal = await prisma.tribunal.findFirst({
+    const tribunal = tribunalIdValue ? await prisma.tribunal.findFirst({
       where: {
         id: tribunalIdValue,
         officeId: user.officeId,
       },
-    })
+    }) : null
 
-    if (!tribunal) {
+    if (tribunalId && !tribunal) {
       return NextResponse.json(
         { ok: false, error: 'Tribunal no encontrado o no pertenece a tu oficina' },
         { status: 400 }
@@ -82,7 +82,9 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
     }
 
     const abogadoIdInt =
-      abogadoId === null || abogadoId === undefined || abogadoId === ''
+      abogadoId === undefined
+        ? demanda.abogadoId
+        : abogadoId === null || abogadoId === ''
         ? null
         : typeof abogadoId === 'string'
           ? parseInt(abogadoId, 10)
@@ -107,7 +109,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
     let bancoId: number | null
     try {
       const requestedBank = body.bancoId === undefined ? demanda.bancoId : body.bancoId
-      bancoId = await resolveDemandaBank(user.officeId, abogadoIdInt ?? demanda.abogadoId, caratula, requestedBank)
+      bancoId = await resolveDemandaBank(user.officeId, abogadoIdInt, caratula, requestedBank)
     } catch (error) { throw new DemandaUpdateValidationError((error as Error).message) }
 
     const materiaIdInt =
@@ -152,7 +154,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
         where: {
           id: procuradorIdInt,
           officeId: user.officeId,
-          abogados: { some: { abogadoId: abogadoIdInt ?? demanda.abogadoId, officeId: user.officeId } },
+          ...(abogadoIdInt ? { abogados: { some: { abogadoId: abogadoIdInt, officeId: user.officeId } } } : {}),
           ...(bancoId ? { bancos: { some: { bancoId, officeId: user.officeId } } } : {}),
         },
       })
@@ -261,13 +263,13 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
         where: { id: params.id },
         data: {
           rol: normalizedRol,
-          caratula,
+          caratula: caratula.trim(),
           bancoId,
           cuantia:
             cuantia !== undefined && cuantia !== null
               ? parseCuantiaForStorage(cuantia)
               : demanda.cuantia,
-          abogadoId: abogadoIdInt !== null ? abogadoIdInt : demanda.abogadoId,
+          abogadoId: abogadoIdInt,
           materiaId: materiaIdInt,
           procuradorId:
             procuradorId !== undefined
@@ -379,9 +381,14 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
       if (!rolCausa) {
         throw new DemandaUpdateValidationError('La demanda no tiene una causa asociada', 409)
       }
+      const nextTribunalId = tribunalId === undefined ? rolCausa.tribunalId : tribunal?.id ?? null
       await tx.rolCausa.update({
         where: { id: rolCausa.id },
-        data: { ...(rolChanged ? { rol: normalizedRol } : {}), tribunalId: tribunal.id },
+        data: {
+          ...(rolChanged ? { rol: normalizedRol } : {}),
+          tribunalId: nextTribunalId,
+          ...(nextTribunalId && nextTribunalId !== rolCausa.tribunalId ? { competencia: null, corte: null } : {}),
+        },
       })
 
       await recordCriticalEvent(tx, user, {

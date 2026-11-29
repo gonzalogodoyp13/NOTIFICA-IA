@@ -45,17 +45,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Apply committed migrations to QA
-        run: |
-          npx prisma migrate status
-          npx prisma migrate deploy
-          npx prisma generate
+        run: bash scripts/deploy-release-migrations.sh
 
       - name: Validate code and architecture
         run: |
@@ -144,17 +141,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Apply committed migrations under release control
-        run: |
-          npx prisma migrate status
-          npx prisma migrate deploy
-          npx prisma generate
+        run: bash scripts/deploy-release-migrations.sh
 
       - name: Pull production Vercel configuration
         run: npx vercel@latest pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}

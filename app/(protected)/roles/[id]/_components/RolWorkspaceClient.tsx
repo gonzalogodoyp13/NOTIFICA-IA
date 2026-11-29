@@ -5,6 +5,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import RolHeader from './RolHeader'
 import RolTabs from './RolTabs'
+import OjvCasePanel from '../documentos/OjvCasePanel'
+import OjvBrowserPanel from '../documentos/OjvBrowserPanel'
+import { mockCaseNumber } from '@/lib/ojv/case'
+import type { OjvBrowserConfig } from '@/lib/ojv/browser-protocol'
 import { useRolData, useRolHeaderData } from '@/lib/hooks/useRolWorkspace'
 import { rememberRecentRole } from '@/lib/client/recentRoles'
 import { useOfficeCacheContext } from '@/lib/cache/officeCacheContext'
@@ -13,9 +17,11 @@ type RolTabKey = 'resumen' | 'diligencias' | 'documentos' | 'notas' | 'historial
 
 interface RolWorkspaceClientProps {
   rolId: string
+  ojvMockEnabled: boolean
+  ojvBrowserConfig: OjvBrowserConfig | null
 }
 
-export default function RolWorkspaceClient({ rolId }: RolWorkspaceClientProps) {
+export default function RolWorkspaceClient({ rolId, ojvMockEnabled, ojvBrowserConfig }: RolWorkspaceClientProps) {
   const { userId, officeId } = useOfficeCacheContext()
   const router = useRouter()
   const pathname = usePathname()
@@ -40,6 +46,8 @@ export default function RolWorkspaceClient({ rolId }: RolWorkspaceClientProps) {
     if (tab !== 'diligencias') { params.delete('diligenciaId'); params.delete('notificacionId'); params.delete('step') }
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
   }
+  const activeOjvConfig = ojvMockEnabled && headerData?.rol?.numero.trim().toUpperCase() === mockCaseNumber
+    ? null : ojvBrowserConfig
 
   const ActiveTabComponent = useMemo(() => {
     switch (activeTab) {
@@ -81,6 +89,24 @@ export default function RolWorkspaceClient({ rolId }: RolWorkspaceClientProps) {
             <div className="mb-5 rounded-[24px] border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
               Error al cargar el resumen del ROL: {rolError?.message ?? 'intenta nuevamente mas tarde.'}
             </div>
+          )}
+          {activeOjvConfig && activeTab === 'documentos' && headerData && (
+            <OjvBrowserPanel
+              key={rolId}
+              config={activeOjvConfig}
+              caseNumber={headerData.rol.numero}
+              savedCompetencia={headerData.rol.competencia}
+              savedCourt={headerData.rol.corte}
+              tribunalName={headerData.tribunal?.nombre ?? ''}
+            />
+          )}
+          {ojvMockEnabled && !activeOjvConfig && activeTab === 'documentos' && headerData && (
+            <OjvCasePanel
+              key={rolId}
+              rolId={rolId}
+              caseNumber={headerData.rol.numero}
+              tribunal={headerData.tribunal?.nombre ?? ''}
+            />
           )}
           {ActiveTabComponent && (
             <ActiveTabComponent

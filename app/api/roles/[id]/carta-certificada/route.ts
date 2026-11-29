@@ -19,6 +19,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       include: { tribunal: true, demanda: { include: { ejecutados: { include: { comunas: true } } } } },
     })
     if (!rol?.demanda) throw new ApiError('NOT_FOUND', 'Rol no encontrado o sin demanda asociada.', 404)
+    if (!rol.tribunal) throw new ApiError('VALIDATION_ERROR', 'Selecciona el tribunal de la causa antes de generar la carta.', 400)
     const ejecutado = rol.demanda.ejecutados.find(item => item.id === data.ejecutadoId)
     const address = rol.demanda.ejecutados.find(item => item.id === data.direccionEjecutadoId)
     if (!ejecutado || !address) throw new ApiError('VALIDATION_ERROR', 'El demandado y la dirección deben pertenecer a este rol.', 400)

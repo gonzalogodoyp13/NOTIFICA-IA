@@ -3,11 +3,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { OfficeCacheContext } from '@/lib/cache/officeCacheContext'
+import { useOjvConnection } from '@/lib/ojv/use-connection'
+
+function OjvAutoConnect() {
+  useOjvConnection()
+  return null
+}
 
 export default function ProtectedQueryProvider(props: {
   userId: string
   officeId: number
   initialCacheRevision: number
+  ojvMockEnabled?: boolean
   children: ReactNode
 }) {
   const [queryClient] = useState(() => new QueryClient({
@@ -21,6 +28,7 @@ export default function ProtectedQueryProvider(props: {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {props.ojvMockEnabled && <OjvAutoConnect />}
       <OfficeCacheContext.Provider value={context}>{props.children}</OfficeCacheContext.Provider>
     </QueryClientProvider>
   )

@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic'
 export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   return withApiUser(req, 'update tribunal', async user => {
+    if (params.id.startsWith('ojv-')) throw new ApiError('NOT_FOUND', 'Tribunal no encontrado', 404)
     const existing = await prisma.tribunal.findFirst({ where: { id: params.id, officeId: user.officeId } })
     if (!existing) throw new ApiError('NOT_FOUND', 'Tribunal no encontrado', 404)
     const data = parseApiInput(TribunalSchema, await req.json())
@@ -25,6 +26,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
 export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   return withApiUser(req, 'delete tribunal', async user => {
+    if (params.id.startsWith('ojv-')) throw new ApiError('NOT_FOUND', 'Tribunal no encontrado', 404)
     const existing = await prisma.tribunal.findFirst({
       where: { id: params.id, officeId: user.officeId },
       select: { id: true, _count: { select: { roles: true } } },

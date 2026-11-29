@@ -1,6 +1,7 @@
 import { ipAddress } from '@vercel/functions'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { withRequestTiming } from '@/lib/api/requestTiming'
 import { abogadoSignupProof, abogadoTerms, correoSchema, nombreSchema } from '@/lib/auth/abogadoAccount'
 import { prisma } from '@/lib/prisma'
 import { consumeFixedWindowQuota } from '@/lib/security/rateLimit'
@@ -30,6 +31,10 @@ const registration = z.discriminatedUnion('type', [
 const headers = { 'Cache-Control': 'private, no-store' }
 
 export async function POST(request: NextRequest) {
+  return withRequestTiming(request, 'auth.registration', () => register(request))
+}
+
+async function register(request: NextRequest) {
   try {
     requireSameOrigin(request)
     await boundRequestBody(request, 4096)

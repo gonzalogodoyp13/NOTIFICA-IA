@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withRequestTiming } from '@/lib/api/requestTiming'
 import { getAbogadoAccount } from '@/lib/auth/abogadoAccount'
 import { guardarEncargoSchema } from '@/lib/encargos/schema'
 import { buscarReceptores, guardarEncargo } from '@/lib/encargos/server'
@@ -11,6 +12,10 @@ function respuesta(body: object, status = 200) {
 }
 
 export async function GET(request: NextRequest) {
+  return withRequestTiming(request, 'abogados.encargos.list-receptores', () => listReceptores(request))
+}
+
+async function listReceptores(request: NextRequest) {
   try {
     if (!await getAbogadoAccount()) return respuesta({ error: 'Inicia sesión como abogado.' }, 401)
     const corte = request.nextUrl.searchParams.get('corte')
@@ -22,6 +27,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  return withRequestTiming(request, 'abogados.encargos.save', () => saveEncargo(request))
+}
+
+async function saveEncargo(request: NextRequest) {
   try {
     requireSameOrigin(request)
     const account = await getAbogadoAccount()

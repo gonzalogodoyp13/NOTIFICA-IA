@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   return withApiUser(req, 'list tribunals', async user => {
     const tribunales = await prisma.tribunal.findMany({
-      where: { officeId: user.officeId },
+      where: { officeId: user.officeId, NOT: { id: { startsWith: 'ojv-' } } },
       orderBy: [{ nombre: 'asc' }, { createdAt: 'desc' }],
       take: 50,
     })
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   return withApiUser(req, 'create tribunal', async user => {
     const data = parseApiInput(TribunalSchema, await req.json())
     const duplicate = await prisma.tribunal.findFirst({
-      where: { officeId: user.officeId, nombre: { equals: data.nombre, mode: 'insensitive' } },
+      where: { officeId: user.officeId, NOT: { id: { startsWith: 'ojv-' } }, nombre: { equals: data.nombre, mode: 'insensitive' } },
       select: { id: true },
     })
     if (duplicate) throw new ApiError('CONFLICT', 'Ya existe un tribunal con ese nombre', 409)

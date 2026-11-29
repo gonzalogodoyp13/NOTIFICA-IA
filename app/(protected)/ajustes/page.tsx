@@ -5,6 +5,7 @@ import {
   FileStack,
   FileSpreadsheet,
   Landmark,
+  KeyRound,
   MapPinned,
   Printer,
   FileCog,
@@ -15,6 +16,7 @@ import {
 import { getCurrentUserWithOffice } from '@/lib/auth-server'
 import Topbar from '@/components/Topbar'
 import Link from 'next/link'
+import { isOjvMockEnabled } from '@/lib/ojv/connector'
 
 export const dynamic = 'force-dynamic'
 
@@ -109,6 +111,7 @@ export default async function AjustesPage() {
         <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {[
             ...configAreas.filter(area => area.id !== 'reportes' || user.isOfficeAdmin),
+            ...(isOjvMockEnabled() ? [{ id: 'ojv', title: 'Conexión OJV', description: 'Configurar el inicio automático de sesión de prueba.', icon: KeyRound }] : []),
             ...(user.isOfficeAdmin ? [{ id: 'pdf', title: 'Configuracion PDF', description: 'Receptor, firma, sello y timbre de recibos.', icon: FileCog }] : []),
           ].map((area, index) => {
             const Icon = area.icon

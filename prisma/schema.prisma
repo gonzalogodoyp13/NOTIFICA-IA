@@ -1040,14 +1040,14 @@ model Demanda {
   bancoId      Int?
   banco        Banco?      @relation(fields: [bancoId], references: [id], onDelete: SetNull)
   cuantia      Float
-  abogadoId    Int
+  abogadoId    Int?
   officeId     Int
   userId       String
   createdAt    DateTime    @default(now())
   materiaId    Int?
   procuradorId Int?
   roles        RolCausa?
-  abogados     Abogado     @relation(fields: [abogadoId], references: [id])
+  abogados     Abogado?    @relation(fields: [abogadoId], references: [id], onDelete: Restrict)
   materia      Materia?    @relation(fields: [materiaId], references: [id])
   procurador   Procurador? @relation(fields: [procuradorId], references: [id], onDelete: SetNull)
   offices      Office      @relation(fields: [officeId], references: [id])
@@ -1079,7 +1079,9 @@ model RolCausa {
   demandaId   String?      @unique
   officeId    Int
   rol         String
-  tribunalId  String
+  competencia String?
+  corte       String?
+  tribunalId  String?
   estado      EstadoRol    @default(pendiente)
   createdAt   DateTime     @default(now())
   diligencias Diligencia[]
@@ -1087,7 +1089,7 @@ model RolCausa {
   notas       Nota[]
   recibos     Recibo[]
   demanda     Demanda?     @relation(fields: [demandaId], references: [id])
-  tribunal    Tribunal     @relation(fields: [tribunalId], references: [id])
+  tribunal    Tribunal?    @relation(fields: [tribunalId], references: [id], onDelete: Restrict)
   office      Office       @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([officeId, createdAt])
