@@ -38,7 +38,7 @@ it('uses the built extension ID directly on each attempt without a page bridge',
   )
   const productionConfig = { origin: productionAppOrigin, extensionId: 'a'.repeat(32) }
   await expect(requestOjvBrowser({ action: 'status' }, productionConfig)).rejects.toMatchObject({ code: 'origin' })
-  window.location.origin = productionAppOrigin
+  vi.stubGlobal('window', { chrome: { runtime }, location: { origin: productionAppOrigin }, setTimeout, clearTimeout })
   await expect(requestOjvBrowser({ action: 'status' }, productionConfig)).resolves.toBeNull()
   expect(runtime.sendMessage).toHaveBeenLastCalledWith(
     productionConfig.extensionId, { bridge: browserBridge, action: { action: 'status' } }, expect.any(Function),
