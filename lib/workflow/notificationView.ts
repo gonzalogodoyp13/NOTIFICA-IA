@@ -1,11 +1,8 @@
 import { deriveNotificationCompleteness } from '@/lib/workflow/completeness'
+import { hasNotificationExecutionDate } from '@/lib/workflow/notificationExecution'
 import { deriveNotificationWorkflowState } from '@/lib/workflow/notificationStatus'
 import { prisma } from '@/lib/prisma'
 import { notificationSigningStates } from '@/lib/signing/stampRequests'
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-}
 
 function latestEstampoView(documento: any) {
   if (!documento) return null
@@ -27,8 +24,6 @@ function latestEstampoView(documento: any) {
 }
 
 export function serializeNotification(notificacion: any, diligenciaContext?: any) {
-  const meta = isPlainObject(notificacion.meta) ? notificacion.meta : {}
-  const execution = isPlainObject(meta.ejecucion) ? meta.ejecucion : {}
   const documents = Array.isArray(notificacion.documentos) ? notificacion.documentos : []
   const workflow = deriveNotificationWorkflowState(documents)
   const diligence = diligenciaContext ?? notificacion.diligencia
@@ -46,9 +41,7 @@ export function serializeNotification(notificacion: any, diligenciaContext?: any
     voidedByUserId: notificacion.voidedByUserId ?? null,
     workflowStatus: workflow.workflowStatus,
     completeness: deriveNotificationCompleteness({ notificacion, diligencia: diligence }),
-    step1Done:
-      (typeof execution.fecha === 'string' && execution.fecha.trim().length > 0) ||
-      (typeof meta.fechaEjecucion === 'string' && meta.fechaEjecucion.trim().length > 0),
+    step1Done: hasNotificationExecutionDate(notificacion.meta),
     step2Done: workflow.hasReciboPdf,
     step3Done: workflow.hasEstampoPdf,
     latestReciboId: workflow.latestRecibo?.id ?? null,

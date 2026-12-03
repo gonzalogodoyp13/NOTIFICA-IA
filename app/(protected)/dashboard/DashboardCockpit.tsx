@@ -13,6 +13,7 @@ import {
   PenTool,
   ReceiptText,
   RefreshCw,
+  Route,
   Search,
   Settings,
   Stamp,
@@ -69,6 +70,15 @@ const navigationCards = [
     icon: ClipboardList,
     accent: 'from-slate-800 to-slate-600',
     iconTone: 'border-slate-200 bg-slate-100 text-slate-700',
+  },
+  {
+    title: 'Ruta del día',
+    description: 'Selecciona las visitas que harás en terreno.',
+    href: '/ruta-del-dia',
+    action: 'Crear ruta',
+    icon: Route,
+    accent: 'from-teal-700 to-sky-500',
+    iconTone: 'border-teal-200 bg-teal-50 text-teal-800',
   },
   {
     title: 'Gestionar Recibos',
@@ -389,7 +399,7 @@ function DocumentsTable({ rows }: { rows: DashboardDocumentRow[] }) {
   )
 }
 
-export default function DashboardCockpit({ isOfficeAdmin }: { isOfficeAdmin: boolean }) {
+export default function DashboardCockpit({ isOfficeAdmin, hasSavedRoute }: { isOfficeAdmin: boolean; hasSavedRoute: boolean }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -523,7 +533,8 @@ export default function DashboardCockpit({ isOfficeAdmin }: { isOfficeAdmin: boo
               <Link
                 key={card.href}
                 href={card.href}
-                className="group relative flex min-h-[172px] overflow-hidden rounded-[26px] border border-white/80 bg-white/90 p-5 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.65)] transition duration-300 hover:-translate-y-1 hover:border-slate-200 hover:bg-white hover:shadow-[0_24px_60px_-32px_rgba(15,23,42,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:p-6"
+                prefetch={card.action ? false : undefined}
+                className={`group relative flex min-h-[172px] overflow-hidden rounded-[26px] border p-5 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.65)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_-32px_rgba(15,23,42,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:p-6 ${card.href === '/ruta-del-dia' ? 'border-teal-200 bg-gradient-to-br from-white to-teal-50 hover:border-teal-300' : 'border-white/80 bg-white/90 hover:border-slate-200 hover:bg-white'}`}
               >
                 <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${card.accent}`} />
                 <div className="flex w-full flex-col">
@@ -535,7 +546,12 @@ export default function DashboardCockpit({ isOfficeAdmin }: { isOfficeAdmin: boo
                   </div>
                   <div className="mt-auto pt-6">
                     <h2 className="text-lg font-semibold tracking-tight text-slate-950">{card.title}</h2>
-                    <p className="mt-1.5 text-sm leading-5 text-slate-500">{card.description}</p>
+                    <p className="mt-1.5 text-sm leading-5 text-slate-500">{card.href === '/ruta-del-dia' && hasSavedRoute ? 'Retoma las visitas de la ruta guardada.' : card.description}</p>
+                    {card.action && (
+                      <span className="mt-3 inline-flex rounded-full bg-teal-100 px-3 py-1.5 text-sm font-semibold text-teal-950 group-hover:bg-teal-200">
+                        {hasSavedRoute ? 'Continuar ruta' : card.action}
+                      </span>
+                    )}
                   </div>
                 </div>
               </Link>

@@ -8,7 +8,7 @@ import { recordCriticalEvent } from '@/lib/audit/activityEvent'
 import { ApiError, apiFailure, handleApiError, withApiUser } from '@/lib/api/server'
 import { deletePdfFromDocumentStorage } from '@/lib/documents/storage'
 import { prisma } from '@/lib/prisma'
-import { asJsonObject } from '@/lib/utils/json'
+import { hasNotificationExecutionDate } from '@/lib/workflow/notificationExecution'
 import { assertRoleWorkflowWritable, syncDiligenceWorkflowState } from '@/lib/roles/workflowState'
 
 export const dynamic = 'force-dynamic'
@@ -18,11 +18,6 @@ const NotificationProgressSchema = z.object({
   bancoId: z.number().int().positive().optional(),
 })
 
-function hasExecutionDate(meta: Record<string, unknown>) {
-  if (typeof meta.fechaEjecucion === 'string' && meta.fechaEjecucion.trim()) return true
-  const ejecucion = asJsonObject(meta.ejecucion)
-  return typeof ejecucion?.fecha === 'string' && ejecucion.fecha.trim().length > 0
-}
 
 export async function PATCH(
   req: NextRequest,
@@ -164,7 +159,7 @@ export async function PATCH(
         meta: updated.meta,
         createdAt: updated.createdAt.toISOString(),
         updatedAt: updated.updatedAt ? updated.updatedAt.toISOString() : null,
-        step1Done: hasExecutionDate(responseMeta),
+        step1Done: hasNotificationExecutionDate(responseMeta),
       },
     })
   } catch (error) {

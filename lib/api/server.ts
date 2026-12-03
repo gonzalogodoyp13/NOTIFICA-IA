@@ -139,7 +139,7 @@ function moduleForOperation(operation: string) {
   if (/search/i.test(operation)) return 'search'
   if (/document|pdf/i.test(operation)) return 'documents'
   if (/notification|notificacion/i.test(operation)) return 'notificaciones'
-  if (/diligenc/i.test(operation)) return 'diligencias'
+  if (/diligenc|ruta_del_dia/i.test(operation)) return 'diligencias'
   if (/role|rol|demand|ejecutad/i.test(operation)) return 'roles'
   if (/setting|ajuste|arancel|banco|abogado|procurador|comuna|materia|tribunal|estampo/i.test(operation)) return 'settings'
   if (/report/i.test(operation)) return 'reports'
