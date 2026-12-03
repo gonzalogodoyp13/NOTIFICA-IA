@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import RolHeader from './RolHeader'
@@ -73,6 +74,11 @@ export default function RolWorkspaceClient({ rolId, ojvMockEnabled, ojvBrowserCo
         <RolTabs activeTab={activeTab} onTabChange={changeTab} />
       </div>
       <main className="page-frame pb-10">
+        {searchParams.get('fromRuta') === '1' && (
+          <a href="/ruta-del-dia" className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-950 hover:bg-teal-100">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Volver a Ruta del día
+          </a>
+        )}
         <div className="app-section px-6 py-6">
           <div className="mb-5 text-sm text-slate-500">
             Trabajando en el ROL{' '}

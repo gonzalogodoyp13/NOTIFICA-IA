@@ -39,6 +39,7 @@ model User {
   updatedCustomReportDefinitions       CustomReportDefinition[]          @relation("CustomReportDefinitionUpdater")
   customReportDefinitionRecipients     CustomReportDefinitionRecipient[]
   demandas                             Demanda[]
+  rutasDiarias                         RutaDiaria[]
   receiptBulkOperations                ReceiptBulkOperation[]
   recibosDispatchBatches               RecibosDispatchBatch[]
   office                               Office                            @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -46,6 +47,23 @@ model User {
   @@index([officeId])
   @@map("users")
   @@unique([id, officeId])
+}
+
+model RutaDiaria {
+  officeId               Int
+  userId                 String
+  fecha                  DateTime @db.Date
+  revision               Int      @default(1)
+  plan                   Json
+  direccionOficina      String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  office                 Office   @relation(fields: [officeId], references: [id], onDelete: Cascade)
+
+  @@id([officeId, userId, fecha])
+  @@index([userId])
+  @@map("rutas_diarias")
 }
 
 model AbogadoAccount {
@@ -172,6 +190,7 @@ model ReceptorConsultation {
 }
 
 model Office {
+  rutasDiarias                  RutaDiaria[]
   signingDevices                SigningDevice[]
   signingArtifacts              SigningArtifact[]
   deviceEnrollments             DeviceEnrollment[]

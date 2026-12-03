@@ -6,6 +6,8 @@ import EstampoWizardModal from './EstampoWizardModal'
 import NuevaDiligenciaWizard from './NuevaDiligenciaWizard'
 import { ModalPortal } from '@/components/ui/modal-portal'
 import { formatDateCL, formatDateTimeCL } from '@/lib/utils/dateInput'
+import { asJsonObject } from '@/lib/utils/json'
+import { parseEstampoTipo } from '@/lib/estampos/selection'
 
 interface DiligenciasTableProps {
   rolId: string
@@ -16,8 +18,6 @@ type VisibleNotificacion = NotificacionItem & {
   _estampoLabel: string
   _ejecutadoNombre: string
   _ejecutadoDireccion: string
-  _isWizard: boolean
-  _wizardCategoria: string | null
 }
 
 const shellClass =
@@ -101,13 +101,14 @@ export default function DiligenciasTable({ rolId, rolEstado }: DiligenciasTableP
     setEjecutarInitialStep(step)
   }
 
-  const openEstampoEditor = (diligencia: DiligenciaItem, notif: VisibleNotificacion) => {
+  const openEstampoEditor = (diligencia: DiligenciaItem, notif: NotificacionItem) => {
     if (isReadOnly) {
       setFlashMessage('Este ROL está en modo de solo lectura.')
       return
     }
-    if (notif._isWizard && notif._wizardCategoria) {
-      setWizardModalOpen({ diligenciaId: diligencia.id, categoria: notif._wizardCategoria, notificacionId: notif.id })
+    const choice = parseEstampoTipo(asJsonObject(notif.meta))
+    if (choice?.kind === 'WIZARD' && choice.categoria) {
+      setWizardModalOpen({ diligenciaId: diligencia.id, categoria: choice.categoria, notificacionId: notif.id })
       return
     }
     openWizardForNotificacion(diligencia, notif.id, 3)
@@ -123,15 +124,15 @@ export default function DiligenciasTable({ rolId, rolEstado }: DiligenciasTableP
     if (consumedTargetRef.current === targetKey) return
     consumedTargetRef.current = targetKey
     const diligencia = data.find(item => item.id === diligenciaId)
-    const notification = diligencia?.notificaciones.find(item => item.id === notificacionId)
+    const notification = diligencia?.notificaciones.find(item => item.id === notificacionId && !item.voidedAt)
     if (!diligencia || !notification) {
       setFlashMessage('La notificacion solicitada ya no esta disponible.')
     } else {
       setHighlightedNotificationId(notificacionId)
       if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
       highlightTimerRef.current = window.setTimeout(() => setHighlightedNotificationId(null), 4_000)
-      window.setTimeout(() => document.querySelector(`[data-notification-id="${notificacionId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
-      if (step === 3) openEstampoEditor(diligencia, notification as VisibleNotificacion)
+      window.setTimeout(() => document.querySelector(`[data-notification-id="${CSS.escape(notificacionId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+      if (step === 3) openEstampoEditor(diligencia, notification)
       else openWizardForNotificacion(diligencia, notificacionId, step as 1 | 2)
     }
     const params = new URLSearchParams(searchParams.toString())
@@ -316,15 +317,6 @@ export default function DiligenciasTable({ rolId, rolEstado }: DiligenciasTableP
                 return a.id.localeCompare(b.id)
               })
               .map(notif => {
-                const meta = (notif.meta as Record<string, unknown> | null) ?? {}
-                const estampoTipo = meta.estampoTipo
-                const isEstampoTipoObject =
-                  !!estampoTipo && typeof estampoTipo === 'object' && !Array.isArray(estampoTipo)
-                const isWizard =
-                  isEstampoTipoObject &&
-                  (estampoTipo as { kind?: string }).kind === 'WIZARD' &&
-                  typeof (estampoTipo as { categoria?: string }).categoria === 'string' &&
-                  ((estampoTipo as { categoria?: string }).categoria?.length ?? 0) > 0
                 const ejecutado = diligencia.ejecutados.find(item => item.id === notif.ejecutadoId)
 
                 return {
@@ -334,10 +326,6 @@ export default function DiligenciasTable({ rolId, rolEstado }: DiligenciasTableP
                   _ejecutadoNombre: ejecutado?.nombre ?? 'Ejecutado pendiente',
                   _ejecutadoDireccion:
                     ejecutado?.direccion ?? 'Selecciona el ejecutado para continuar con el flujo.',
-                  _isWizard: isWizard,
-                  _wizardCategoria: isWizard
-                    ? ((estampoTipo as { categoria?: string }).categoria ?? null)
-                    : null,
                 }
               })
             const hasNotificaciones = notificaciones.length > 0

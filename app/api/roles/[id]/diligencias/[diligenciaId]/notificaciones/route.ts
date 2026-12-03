@@ -1,11 +1,10 @@
 import { workflowTransaction } from '@/lib/signing/transaction'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { randomUUID } from 'crypto'
-import { recordCriticalEvent } from '@/lib/audit/activityEvent'
 import { ApiError, handleApiError, withApiUser } from '@/lib/api/server'
 import { prisma } from '@/lib/prisma'
-import { assertRoleWorkflowWritable, syncDiligenceWorkflowState } from '@/lib/roles/workflowState'
+import { assertRoleWorkflowWritable } from '@/lib/roles/workflowState'
+import { createWorkflowNotification } from '@/lib/workflow/createNotification'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,7 +69,7 @@ export async function POST(
     const ejecutadosCount = ejecutados.length
 
     // Validation rules
-    let finalEjecutadoId: string | null = null
+    let finalEjecutadoId: string
 
     if (ejecutadosCount === 0) {
       return NextResponse.json(
@@ -107,42 +106,14 @@ export async function POST(
     }
 
     // Crear nueva notificación
-    const notificacion = await workflowTransaction(prisma, { officeId: user.officeId, userId: user.id }, async tx => {
-      const created = await tx.notificacion.create({
-        data: {
-          id: randomUUID(),
-          diligenciaId: params.diligenciaId,
-          ejecutadoId: finalEjecutadoId,
-          bancoId: diligencia.rol.demanda?.bancoId ?? null,
-          meta: {},
-          updatedAt: new Date(),
-        },
-        select: {
-          id: true,
-          diligenciaId: true,
-          ejecutadoId: true,
-          meta: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      })
-      await syncDiligenceWorkflowState(params.diligenciaId, tx, { officeId: user.officeId, userId: user.id })
-      await recordCriticalEvent(tx, user, {
-        eventType: 'notification.created',
-        module: 'notificaciones',
-        result: 'success',
-        recordType: 'Notificacion',
-        recordId: created.id,
+    const notificacion = await workflowTransaction(prisma, { officeId: user.officeId, userId: user.id }, tx =>
+      createWorkflowNotification(tx, user, {
+        diligenciaId: params.diligenciaId,
         rolId: rol.id,
-        description: 'Notificacion creada.',
-        metadata: {
-          notificationId: created.id,
-          diligenceId: created.diligenciaId,
-          executedPartyId: created.ejecutadoId,
-        },
+        recipientId: finalEjecutadoId,
+        bankId: diligencia.rol.demanda?.bancoId ?? null,
       })
-      return created
-    })
+    )
 
     return NextResponse.json({
       ok: true,
