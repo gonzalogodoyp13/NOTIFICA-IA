@@ -25,7 +25,7 @@ describe.skipIf(process.env.SIGNING_RECEIVER_AGENT_TESTS !== '1')('Office folder
   let service: ReturnType<typeof createDeviceService>, fixture: Awaited<ReturnType<typeof signingFixture>>
   let cutDownload = true, allowDownload = false, downloadRequests = 0
   const accepted = path.resolve('agents/windows/artifacts/phase7/live-defddef9-b27c-4eed-8395-baa175e23148')
-  const source = readFileSync(path.join(accepted, 'estampo-source.pdf')), signed = readFileSync(path.join(accepted, 'estampo-signed.pdf'))
+  let source: Buffer, signed: Buffer
   function ipc(i: number, value: unknown): Promise<any> {
     return new Promise((resolve, reject) => {
       const socket = connect(String.raw`\\.\pipe\NotificaSigning-${agents[i].key}`); let text = ''
@@ -50,6 +50,8 @@ describe.skipIf(process.env.SIGNING_RECEIVER_AGENT_TESTS !== '1')('Office folder
     agents[i].process = undefined
   }
   beforeAll(async () => {
+    source = readFileSync(path.join(accepted, 'estampo-source.pdf'))
+    signed = readFileSync(path.join(accepted, 'estampo-signed.pdf'))
     mkdirSync(directory, { recursive: true })
     const evidence = JSON.parse(readFileSync(path.join(accepted, 'acceptance.json'), 'utf8'))
     expect(sha256(source)).toBe(evidence.sourceChecksum); expect(sha256(signed)).toBe(evidence.signedChecksum)
