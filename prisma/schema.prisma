@@ -42,6 +42,7 @@ model User {
   rutasDiarias                         RutaDiaria[]
   receiptBulkOperations                ReceiptBulkOperation[]
   recibosDispatchBatches               RecibosDispatchBatch[]
+  ojvRetiroOperations                  OjvRetiroOperation[]
   office                               Office                            @relation(fields: [officeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([officeId])
@@ -1113,6 +1114,57 @@ model RolCausa {
 
   @@index([officeId, createdAt])
   @@index([rol])
+}
+
+enum OjvRetiroStage {
+  PREPARED
+  DISPATCHED
+  ACKNOWLEDGED
+  VERIFIED
+  REJECTED
+  UNCERTAIN
+  CANCELLED
+}
+
+model OjvRetiroOperation {
+  id          String              @id @db.Uuid
+  officeId    Int
+  actorId     String
+  receptor    String
+  mode        String
+  stage       OjvRetiroStage      @default(PREPARED)
+  digest      String
+  contextHash String
+  snapshot    Json
+  expiresAt   DateTime
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  actor       User                @relation(fields: [actorId, officeId], references: [id, officeId], onDelete: Restrict)
+  events      OjvRetiroEvent[]
+  simulationReceipt OjvRetiroSimulationReceipt?
+
+  @@index([officeId, actorId, createdAt])
+  @@map("ojv_retiro_operations")
+}
+
+model OjvRetiroEvent {
+  operationId String             @db.Uuid
+  stage       OjvRetiroStage
+  evidence    String?
+  createdAt   DateTime           @default(now())
+  operation   OjvRetiroOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+
+  @@id([operationId, stage])
+  @@map("ojv_retiro_events")
+}
+
+model OjvRetiroSimulationReceipt {
+  operationId String             @id @db.Uuid
+  reference   String             @unique @db.Uuid
+  createdAt   DateTime           @default(now())
+  operation   OjvRetiroOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+
+  @@map("ojv_retiro_simulation_receipts")
 }
 
 model Diligencia {

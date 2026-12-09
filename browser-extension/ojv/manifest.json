@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Notifica IA · Conexión OJV",
-  "version": "0.5.0",
+  "version": "0.8.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApEq5bH0LFVFuawfwDczSRFDzF2IIwE2fFpfLRn0JmLsVbaW5DtTIlRtEG9+3NwpvVBqu7YWfBZ2xjxpkrFMJzSnunFB0ERmvptpHJswVqLtx9Hkt24MlHzCPgKw3iORUdvsG9SHBNEnkAUH6yiQRpjrgj3Ja/8P1o8dseAYGvtPlU4dKVHqeASTeV64g56wGH4Q4HWDhJk0CETM6gWyvQ5VTo8sckcXrVP69qZwgh6YTKaBcan9CXrEY07L+YHYZRFQyUr0V8dlJkIfp9RMDYG0TlB9AKylOmAltsSfXlcMw/S5WRCAaFmeYHd3HzdxP79fQnoR/Nek4tExa88G8UwIDAQAB",
   "description": "Conecta Notifica IA con una sesión de OJV iniciada en Chrome.",
   "permissions": ["activeTab", "scripting", "storage"],
   "action": { "default_title": "Vincular esta pestaña de OJV con Notifica IA" },
   "background": { "service_worker": "background.js" },
-  "externally_connectable": { "matches": ["http://localhost/roles/*", "http://localhost/demandas/nueva*"] },
+  "externally_connectable": { "matches": ["http://localhost/retiros-y-devoluciones*", "http://localhost/roles/*", "http://localhost/demandas/nueva*"] },
   "content_scripts": [
     { "matches": ["https://oficinajudicialvirtual.pjud.cl/", "https://oficinajudicialvirtual.pjud.cl/home/*", "https://oficinajudicialvirtual.pjud.cl/indexN.php*"], "js": ["portal.js"] }
   ]

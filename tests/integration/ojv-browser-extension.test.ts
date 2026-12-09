@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import type { OjvCompetencia } from '@/lib/ojv/competencia'
 import { requestOjvBrowser } from '@/lib/ojv/browser-client'
 import { readOjvDetailHtml } from '@/lib/ojv/civil-html'
 
 import manifest from '../../browser-extension/ojv/manifest.json'
-import { appOrigin, browserBridge, ojvExtensionId, ojvOrigin, productionAppOrigin, type OjvBrowserAction } from '@/lib/ojv/browser-protocol'
+import { appOrigin, browserBridge, ojvExtensionId, ojvOrigin, productionAppOrigin, workspacePath, type OjvBrowserAction } from '@/lib/ojv/browser-protocol'
 
 type Listener = (message: unknown, sender: unknown, respond: (value: any) => void) => boolean | undefined
 
@@ -63,7 +63,7 @@ it.each(competencias)('routes %s lookup, detail and PDF through the paired tab',
   vi.resetModules()
   const store: Record<string, unknown> = {}
   let appListener: Listener | undefined
-  let portalListener: Listener
+  const internalListeners: Listener[] = []
   let toolbar: (tab: { id: number, url: string }) => Promise<void>
   let tabRemoved: (tabId: number) => Promise<void>
   let receiverAvailable = true
@@ -81,8 +81,9 @@ it.each(competencias)('routes %s lookup, detail and PDF through the paired tab',
   vi.stubGlobal('chrome', {
     runtime: {
       id: 'fixture-extension',
+      getManifest: () => manifest,
       onMessageExternal: { addListener: (listener: Listener) => { appListener = listener } },
-      onMessage: { addListener: (listener: Listener) => { portalListener = listener } },
+      onMessage: { addListener: (listener: Listener) => { internalListeners.push(listener) } },
     },
     action: {
       onClicked: { addListener: (listener: typeof toolbar) => { toolbar = listener } },
@@ -95,12 +96,14 @@ it.each(competencias)('routes %s lookup, detail and PDF through the paired tab',
     } },
     tabs: {
       create: openTab,
-      get: async () => ({ url: currentPortalUrl }),
+      get: async (tabId: number) => ({ url: tabId === appSender.tab.id ? appSender.url : currentPortalUrl }),
       onRemoved: { addListener: (listener: typeof tabRemoved) => { tabRemoved = listener } },
       sendMessage: async (id: number, message: unknown) => {
         expect(id).toBe(20)
         if (!receiverAvailable) throw new Error('Receiving end does not exist')
-        return sendTo(portalListener, message, { id: 'fixture-extension' })
+        return (await Promise.all(internalListeners.map(listener =>
+          sendTo(listener, message, { id: 'fixture-extension' }),
+        ))).find(reply => reply !== undefined)
       },
     },
     scripting: { executeScript: injectPortal },
@@ -189,6 +192,35 @@ it.each(competencias)('routes %s lookup, detail and PDF through the paired tab',
   expect(await send({ action: 'status' })).toMatchObject({ ok: true })
   if (competencia === 'Civil') {
     // Reload the background module while Chrome-owned session storage and tab bindings remain.
+    const general = { ...appSender, url: testedOrigin + '/retiros-y-devoluciones' }
+    const pilot = { action: 'pilotStatus', protocol: 2 } as const
+    expect(await send(pilot, general)).toEqual({
+      ok: true, value: { protocol: 2, version: manifest.version, retiro: true, devolucion: true, writes: false },
+    })
+    expect(await send(pilot, { ...general, url: testedOrigin + '/demandas/nueva' })).toBeUndefined()
+    const receptor = { action: 'receptorProof', nonce: 'a'.repeat(64) } as const
+    expect(await send(receptor, general)).toMatchObject({ ok: false, code: 'receptor' })
+    expect(await send(receptor, { ...general, url: testedOrigin + '/demandas/nueva' })).toBeUndefined()
+    expect(await send(receptor, { ...general, frameId: 2 })).toBeUndefined()
+    const probe = { action: 'capabilities', protocol: 1 } as const
+    expect(await send(probe, general)).toEqual({
+      ok: true, value: { protocol: 1, retiro: false, devolucion: false, writes: false },
+    })
+    expect(await send({ action: 'courts', competencia }, general)).toBeUndefined()
+    expect(await send(probe, { ...general, url: general.url + '/extra' })).toBeUndefined()
+    expect(await sendTo(appListener!, { bridge: browserBridge, action: { ...probe, protocol: 2 } }, general)).toBeUndefined()
+    expect(await sendTo(appListener!, { bridge: browserBridge, action: probe, extra: true }, general)).toBeUndefined()
+    const pair = store.ojvPair as Record<string, unknown>
+    const verifyPair = internalListeners[0]
+    const check = { bridge: browserBridge, verifyRetiroPair: `${pair.id}:/roles/workspace-demo` }
+    const courtSender = { id: 'fixture-extension', frameId: 0, url: portalUrl, tab: { id: 20 } }
+    expect(await sendTo(verifyPair, check, courtSender)).toBe(false)
+    expect(await sendTo(verifyPair, check, { ...courtSender, tab: { id: 30 } })).toBe(false)
+    store.ojvPair = { ...pair, expiresAt: Date.now() }
+    expect(await send(probe, general)).toMatchObject({ ok: false, code: 'pair' })
+    expect(await send(receptor, general)).toMatchObject({ ok: false, code: 'pair' })
+    expect(await sendTo(verifyPair, check, courtSender)).toBe(false)
+    store.ojvPair = pair
     vi.resetModules()
     await import('../../browser-extension/ojv/background.js')
     expect(await send({ action: 'status' })).toMatchObject({ ok: true })
@@ -252,3 +284,118 @@ it.each(competencias)('routes %s lookup, detail and PDF through the paired tab',
   await tabRemoved!(20)
   expect(await send({ action: 'status' })).toMatchObject({ ok: false, code: 'pair' })
 })
+
+it.each(['connected', 'navigated', 'closed', 'revoked', 'desktop', 'desktop-not-focused', 'desktop-expired'] as const)(
+  'requires the live Notifica IA page before the final OJV click (%s)',
+  async scenario => {
+    vi.resetModules()
+    const pair = { id: randomUUID(), appTab: 10, ojvTab: 20, expiresAt: Date.now() + 60_000 }
+    let storedPair: typeof pair | undefined = pair
+    let verify: Listener | undefined
+    let externalMessage: Listener | undefined
+    let acceptPort: ((port: unknown) => void) | undefined
+    const portalUrl = ojvOrigin + '/indexN.php'
+    const appSender = { origin: appOrigin, frameId: 0, tab: { id: pair.appTab }, url: appOrigin + workspacePath }
+    const courtSender = { id: 'fixture-extension', frameId: 0, tab: { id: pair.ojvTab }, url: portalUrl }
+    const finalClick = vi.fn()
+    const manualReady = vi.fn()
+    const desktop = scenario.startsWith('desktop')
+    vi.stubGlobal('__OJV_NATIVE_CONFIRM_ENABLED__', desktop)
+    const nonce = randomUUID()
+    let activeTab = pair.appTab
+    const clickNative = vi.fn(async () => ({ result: 'clicked' }))
+    const activate = vi.fn(async (tab: number) => { activeTab = tab })
+    const appLocation = { origin: appOrigin, pathname: workspacePath, search: '' }
+
+    const appMessages: Array<(message: unknown) => void> = []
+    const workerMessages: Array<(message: unknown) => void> = []
+    const disconnectHandlers: Array<() => void> = []
+    let disconnected = false
+    function disconnect() {
+      if (disconnected) return
+      disconnected = true
+      disconnectHandlers.forEach(listener => listener())
+    }
+    const makePort = (incoming: typeof appMessages, outgoing: typeof workerMessages) => ({
+      onMessage: { addListener: (listener: (message: unknown) => void) => incoming.push(listener) },
+      onDisconnect: { addListener: (listener: () => void) => disconnectHandlers.push(listener) },
+      postMessage: (message: unknown) => {
+        if (disconnected) throw new Error('The page connection closed')
+        queueMicrotask(() => { if (!disconnected) outgoing.forEach(listener => listener(message)) })
+      },
+      disconnect,
+    })
+    const sendFromApp = vi.fn()
+    const runtime = {
+      id: 'fixture-extension',
+      sendMessage: sendFromApp,
+      sendNativeMessage: clickNative,
+      connect: vi.fn((_id: string, { name }: { name: string }) => {
+        acceptPort!({ ...makePort(workerMessages, appMessages), name, sender: appSender })
+        return makePort(appMessages, workerMessages)
+      }),
+      onConnectExternal: { addListener: (listener: typeof acceptPort) => { acceptPort = listener } },
+      onMessageExternal: { addListener: (listener: Listener) => { externalMessage = listener } },
+      onMessage: { addListener: (listener: Listener) => { verify = listener } },
+    }
+    const readTab = vi.fn(async (tabId: number) => ({
+      id: tabId, windowId: 1, active: activeTab === tabId,
+      ...(tabId === pair.ojvTab ? { url: portalUrl } : {}),
+    }))
+    let finishPortal!: (maySubmit: boolean) => void
+    const portalOutcome = new Promise<boolean>(resolve => { finishPortal = resolve })
+    vi.stubGlobal('chrome', {
+      runtime,
+      action: { onClicked: { addListener() {} } },
+      storage: { session: { get: async () => ({ ojvPair: storedPair }) } },
+      windows: { get: async () => ({ focused: scenario !== 'desktop-not-focused' }) },
+      tabs: {
+        get: readTab, update: activate, onRemoved: { addListener() {} },
+        sendMessage: async (_tab: number, message: { client: string }) => {
+          const check = (sender = courtSender, extra: Record<string, unknown> = {}) => new Promise<unknown>(done => {
+            if (!verify!({ bridge: browserBridge, verifyRetiroPair: message.client, ...extra }, sender, done)) done(undefined)
+          })
+          expect(await check({ ...courtSender, tab: { id: 99 } })).toBe(false)
+          expect(await check()).toBe(true)
+          if (scenario === 'navigated') appLocation.pathname = '/dashboard'
+          if (scenario === 'closed') disconnect()
+          if (scenario === 'revoked') storedPair = undefined
+          const request = desktop ? {
+            nativeRetiroNonce: nonce,
+            desktopDeadline: Date.now() + (scenario === 'desktop-expired' ? -1 : 8000),
+          } : { awaitingConfirmation: true }
+          const maySubmit = await check(courtSender, request)
+          if (desktop) expect(await check(courtSender, request)).toBe(false)
+          if (maySubmit) finalClick()
+          finishPortal(maySubmit === true)
+          return { ok: true, value: { outcome: maySubmit ? 'acknowledged' : 'uncertain' } }
+        },
+      },
+    })
+    vi.stubGlobal('window', { chrome: { runtime }, location: appLocation, setTimeout, clearTimeout })
+    await import('../../browser-extension/ojv/background.js')
+    const action: OjvBrowserAction = { action: 'retirarAssist', ticket: {
+      claims: { id: randomUUID(), context: randomUUID(), digest: 'a'.repeat(64), proofDigest: 'b'.repeat(64), expiresAt: Date.now() + 60_000 },
+      signature: 'a'.repeat(86),
+    } }
+    const legacyReply = vi.fn()
+    expect(externalMessage!({ bridge: browserBridge, action }, appSender, legacyReply)).toBeUndefined()
+    expect(legacyReply).not.toHaveBeenCalled()
+    const request = requestOjvBrowser(action, { extensionId: ojvExtensionId, origin: appOrigin }, manualReady)
+    const succeeded = scenario === 'connected' || scenario === 'desktop'
+    if (succeeded) await expect(request).resolves.toEqual({ outcome: 'acknowledged' })
+    else if (scenario === 'revoked') await expect(request).rejects.toMatchObject({ code: 'pair' })
+    else if (desktop) await expect(request).resolves.toEqual({ outcome: 'uncertain' })
+    else await expect(request).rejects.toMatchObject({ code: 'extension' })
+    expect(await portalOutcome).toBe(succeeded)
+    expect(finalClick).toHaveBeenCalledTimes(succeeded ? 1 : 0)
+    expect(manualReady).toHaveBeenCalledTimes(scenario === 'connected' ? 1 : 0)
+    expect(clickNative).toHaveBeenCalledTimes(scenario === 'desktop' ? 1 : 0)
+    if (scenario === 'desktop') {
+      expect(clickNative).toHaveBeenCalledWith('cl.notificaia.retiro_pilot', { nonce, expiresAt: expect.any(String) })
+      expect(activate.mock.calls).toEqual([[pair.ojvTab, { active: true }], [pair.appTab, { active: true }]])
+    }
+    if (!desktop) expect(readTab.mock.calls.every(([id]) => id === pair.ojvTab)).toBe(true)
+    expect(sendFromApp).not.toHaveBeenCalled()
+  },
+)

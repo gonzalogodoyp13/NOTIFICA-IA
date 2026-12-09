@@ -17,6 +17,8 @@ export async function consumeFixedWindowQuota(identity: string, seconds: number,
 }
 
 export function requestQuota(path: string, method: string) {
+  if (method === 'POST' && path === '/api/ojv/receptor-check') return { group: 'ojv-receptor-check', seconds: 60, user: 10, office: 40 }
+  if (method === 'POST' && path === '/api/ojv/retiro-authorization') return { group: 'ojv-retiro-authorization', seconds: 60, user: 20, office: 80 }
   if (method === 'POST' && path === '/api/ruta-del-dia/map-preview') return { group: 'route-map-preview', seconds: 60, user: 20, office: 80 }
   if (method === 'POST' && path === '/api/ruta-del-dia/optimize') return { group: 'route-optimization', seconds: 60, user: 20, office: 80 }
   if (method === 'POST' && path === '/api/ruta-del-dia/addresses') return { group: 'route-addresses', seconds: 60, user: 30, office: 120 }

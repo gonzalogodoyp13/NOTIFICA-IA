@@ -210,12 +210,12 @@ export default function OjvBrowserPanel({ caseNumber, tribunalName, savedCompete
             {status === 'pending' ? (
               <>
                 <p className="max-w-xl text-sm text-slate-700">
-                  Abre OJV, inicia sesión con Clave Poder Judicial y pulsa la extensión Notifica IA · Conexión OJV en esa pestaña.
-                  Luego vuelve aquí y comprueba la conexión.
+                  Si ya tienes una sesión OJV abierta, usa esa misma pestaña. Pulsa allí el icono de Notifica IA · Conexión OJV.
+                  Cuando aparezca OK, vuelve a esta pestaña y comprueba la conexión.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <a href={ojvHome} target="_blank" rel="noopener noreferrer" className={button}>
-                    Abrir OJV <ExternalLink size={14} aria-hidden="true" />
+                    Abrir OJV si aún no tienes sesión <ExternalLink size={14} aria-hidden="true" />
                   </a>
                   <button type="button" className={primary} disabled={Boolean(busy)}
                     onClick={() => void confirmPairing()}>Comprobar conexión</button>

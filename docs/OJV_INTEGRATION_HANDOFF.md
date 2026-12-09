@@ -1,5 +1,7 @@
 # OJV integration handoff
 
+For the planned receptor filing workflows, see [Retiro and Devolución planning record](OJV_RETIRO_DEVOLUCION_PLAN.md).
+
 ## Current status
 
 **The first live, read-only civil case test passed.** On November 26, 2026, Gonzalo confirmed that local Notifica IA connected to his signed-in OJV tab through the Chrome extension. He retrieved the real case's folios and opened their PDFs from **Documentos → Mi Consulta de Receptor**.
@@ -128,7 +130,7 @@ After expiry, a search returned `<p>Acceso denegado</p>` at the normal search en
 
 The Chrome extension runs read-only lookups from an explicitly paired OJV tab. It starts with the case's saved Competencia when available. The browser sends its existing OJV session cookie with the requests. The extension keeps opaque OJV references in the OJV content script and sends display data and short-lived local handles to the Notifica IA tab. It opens document PDFs directly on OJV when the response supplies a recognized document link.
 
-1. Run `npm.cmd run ojv:browser:build`. In Chrome, open `chrome://extensions`, enable **Developer mode**, and use **Load unpacked** with the workspace's `tmp/ojv-browser-extension` folder. Version 0.3.0 introduces a fixed development extension ID. When replacing an older unpacked build, disable the old entry and load the current folder. Refresh the Notifica IA tab once after loading the new extension.
+1. Run `node --env-file-if-exists=.env.local scripts/build-ojv-browser.mjs --pilot`. In Chrome, use **Load unpacked** with the persistent folder printed by the build. On Windows it is `%LOCALAPPDATA%\Notifica IA\Chrome\OJV Pilot`. Use the same Chrome profile for Notifica IA and OJV. To move an existing unpacked installation to this folder, replace its old entry once and load the persistent folder. Both builds share the fixed development extension ID. For subsequent builds, reload that entry and refresh the app and OJV tabs. The regular build still writes `tmp/ojv-browser-extension` for repository development.
 2. Start Notifica IA at `http://localhost:3000` with `OJV_BROWSER_ENABLED=true`. In PowerShell, set `$env:OJV_BROWSER_ENABLED = 'true'` and run `npm.cmd run dev -- --hostname localhost --port 3000`.
 3. In a case, open **Documentos → Mi Consulta de Receptor** and click **Vincular pestaña de OJV**.
 4. Open OJV in Chrome, sign in normally, then click the **Notifica IA · Conexión OJV** extension icon in that OJV tab. **OK** on the icon confirms the pairing.
@@ -157,4 +159,4 @@ The [Controlled release workflow](../.github/workflows/release.yml) deploys an e
 3. To enable PDF extraction after confirming Gateway eligibility for request-level Zero Data Retention, set a production `AI_GATEWAY_API_KEY` as a sensitive environment variable and set `OJV_AUTOFILL_MODEL=google/gemini-3.8-flash` in that same environment. Trigger the controlled release after changing the settings.
 4. From the canonical domain, sign in as a receptor and pair a signed-in OJV tab. Verify the result-row carátula and a case folio preview. After enabling the AI configuration, verify a synthetic structured extraction through the configured Gateway account before using court documents.
 
-Production and store builds accept messages from the canonical domain and the supported Notifica IA pages. For Chrome Web Store distribution, build with `npm.cmd run ojv:browser:build -- --store`. Submit the contents of `tmp/ojv-browser-extension-store` through the store's review process and set `OJV_EXTENSION_ID` to the store-assigned ID before enabling that build in production. [Chrome Web Store publishing](https://developer.chrome.com/docs/webstore/publish)
+Production and store builds accept messages from the canonical domain and the supported Notifica IA pages. Use a private Chrome Web Store listing for an installed pilot with Chrome-managed updates. Build with `npm.cmd run ojv:browser:build -- --store`. Submit the contents of `tmp/ojv-browser-extension-store` for review, set `OJV_EXTENSION_ID` to the store-assigned ID, and verify that updates reach the same installed listing before the production rollout. [Chrome Web Store visibility](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution) and [Chrome extension distribution](https://developer.chrome.com/docs/extensions/how-to/distribute)

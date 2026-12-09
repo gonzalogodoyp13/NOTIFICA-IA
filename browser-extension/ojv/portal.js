@@ -3,6 +3,8 @@ import { readOjvDetailHtml, readOjvSearchHtml } from '../../lib/ojv/civil-html'
 import { ojvSearchForm } from '../../lib/ojv/civil-search'
 import { ojvProfile } from '../../lib/ojv/competencia'
 import { DomUtils, parseDocument } from 'htmlparser2'
+import { dispatchLiveRetiro, readPilot, retiroDesktopMode, retiroDispatchSupported } from './pilot'
+import { readReceptorProfileProof, receptorProfileSupported } from './receptor-profile'
 
 const routes = {
   courts: '/relator/cargaCombos/cargaComboCortes.php',
@@ -164,6 +166,14 @@ async function dispatch(action, client) {
   if (!hasReceptorMenu()) throw expired()
   if (action.action === 'status') return null
   if (!client) throw stale()
+  if (action.action === 'pilotStatus') return {
+    protocol: 2, version: chrome.runtime.getManifest().version, retiro: true, devolucion: true, writes: false,
+    ...(receptorProfileSupported ? { receptorCheck: true } : {}),
+    ...(retiroDispatchSupported ? (retiroDesktopMode ? { retiroDesktop: true } : { retiroAssisted: true }) : {}),
+  }
+  if (['retirarStart', 'retirarProof', 'retirarAssist'].includes(action.action)) return dispatchLiveRetiro(action, client)
+  if (action.action === 'receptorProof') return readReceptorProfileProof(action.nonce)
+  if (action.action === 'pilot') return readPilot(action.request, client)
 
   switch (action.action) {
     case 'courts': {
@@ -282,7 +292,7 @@ if (location.origin === ojvOrigin && window.top === window &&
         if (error.code === 'session') currentCase = undefined
         respond({
           ok: false, code: error.code ?? 'response',
-          message: error instanceof PortalError ? error.message :
+          message: error instanceof PortalError || ['pilot', 'receptor'].includes(error.code) ? error.message :
             'No se pudo leer la respuesta de OJV. Comprueba la sesión y vuelve a buscar.',
         })
       },

@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import RolHeader from './RolHeader'
+import Workspace from '@/components/OjvWorkspace'
 import RolTabs from './RolTabs'
 import OjvCasePanel from '../documentos/OjvCasePanel'
 import OjvBrowserPanel from '../documentos/OjvBrowserPanel'
@@ -96,6 +97,19 @@ export default function RolWorkspaceClient({ rolId, ojvMockEnabled, ojvBrowserCo
               Error al cargar el resumen del ROL: {rolError?.message ?? 'intenta nuevamente mas tarde.'}
             </div>
           )}
+          {activeTab === 'documentos' && headerData && process.env.NEXT_PUBLIC_OJV_WORKSPACE === 'true' ? (
+            <Workspace key={rolId} config={activeOjvConfig} scope={{
+              numero: headerData.rol.numero, tribunal: headerData.tribunal?.nombre ?? '',
+              materia: headerData.rol.competencia ?? '', corte: headerData.rol.corte ?? '',
+            }}>{documents()}</Workspace>
+          ) : documents()}
+        </div>
+      </main>
+    </div>
+  )
+
+  function documents() {
+    return <>
           {activeOjvConfig && activeTab === 'documentos' && headerData && (
             <OjvBrowserPanel
               key={rolId}
@@ -124,8 +138,6 @@ export default function RolWorkspaceClient({ rolId, ojvMockEnabled, ojvBrowserCo
               rolNumero={headerData?.rol?.numero}
             />
           )}
-        </div>
-      </main>
-    </div>
-  )
+    </>
+  }
 }

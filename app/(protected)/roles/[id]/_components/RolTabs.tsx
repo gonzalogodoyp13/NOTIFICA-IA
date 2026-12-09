@@ -8,7 +8,7 @@ interface RolTabsProps {
 const tabs: Array<{ key: RolTabKey; label: string }> = [
   { key: 'resumen', label: 'Resumen' },
   { key: 'diligencias', label: 'Diligencias' },
-  { key: 'documentos', label: 'Documentos' },
+  { key: 'documentos', label: process.env.NEXT_PUBLIC_OJV_WORKSPACE === 'true' ? 'Centro OJV' : 'Documentos' },
   { key: 'notas', label: 'Notas' },
   { key: 'historial', label: 'Historial' },
 ]

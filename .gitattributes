@@ -1,0 +1,2 @@
+# Preserve the original bytes of the recovered hosted BHE migrations.
+prisma/migrations/2026112900*/migration.sql -text

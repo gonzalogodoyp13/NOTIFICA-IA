@@ -76,6 +76,11 @@ export default function TopBar() {
                 <FileText className="h-5 w-5" />
                 <span className="hidden lg:inline">Gestionar Demandas</span>
               </Link>
+              {process.env.NEXT_PUBLIC_OJV_WORKSPACE === 'true' && (
+                <Link href="/retiros-y-devoluciones" aria-label="Retiros y Devoluciones" className="font-medium text-gray-700 hover:text-blue-600">
+                  <span className="xl:hidden">OJV</span><span className="hidden xl:inline">Retiros y Devoluciones</span>
+                </Link>
+              )}
               <Link
                 href="/recibos"
                 aria-label="Gestión de Recibos"
