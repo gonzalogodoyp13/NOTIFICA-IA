@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getOjvBrowserConfig, getOjvProductionRetiroPilot, getOjvRetiroBrowserConfig } from '@/lib/ojv/browser-config'
+import { getOjvBrowserConfig, getOjvProductionRetiroPilot, getOjvRetiroBrowserConfig, getOjvRoleBrowserConfig } from '@/lib/ojv/browser-config'
 import { appOrigin, ojvExtensionId, productionAppOrigin } from '@/lib/ojv/browser-protocol'
 
 vi.mock('server-only', () => ({}))
@@ -34,6 +34,15 @@ describe('production Retiro pilot', () => {
     })
     expect(getOjvProductionRetiroPilot({ ...receptor, officeId: 11 })).toBeNull()
     expect(getOjvProductionRetiroPilot({ ...receptor, authUserId: '9fadcea7-60c1-49c0-86ec-c07e9fcbaa00' })).toBeNull()
+  })
+
+  it('connects enrolled Documentos users to the same extension without enabling Retiro in Documentos', () => {
+    productionPilotEnvironment()
+    expect(getOjvRoleBrowserConfig(receptor)).toEqual({
+      origin: productionAppOrigin, extensionId: pilotExtensionId, receptorCheck: true,
+    })
+    expect(getOjvRoleBrowserConfig({ ...receptor, officeId: 11 })).toMatchObject({ extensionId: standardExtensionId })
+    expect(getOjvRoleBrowserConfig(null)).toMatchObject({ extensionId: standardExtensionId })
   })
 
   it.each([

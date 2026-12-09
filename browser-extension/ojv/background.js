@@ -7,6 +7,7 @@ const pendingKey = 'ojvPending'
 const allowedAppOrigin = typeof __OJV_BUILD_ORIGIN__ === 'string' ? __OJV_BUILD_ORIGIN__ : appOrigin
 const activeRetiro = new Map()
 const desktopRetiro = typeof __OJV_NATIVE_CONFIRM_ENABLED__ !== 'undefined' && __OJV_NATIVE_CONFIRM_ENABLED__
+const productionRetiro = desktopRetiro && allowedAppOrigin === productionAppOrigin
 const desktopHost = allowedAppOrigin === productionAppOrigin
   ? 'cl.notificaia.retiro_production_pilot'
   : 'cl.notificaia.retiro_pilot'
@@ -178,14 +179,20 @@ chrome.runtime.onMessageExternal.addListener((message, sender, respond) => {
   const path = new URL(sender.url).pathname
   if (path === workspacePath && !['prepare', 'status', 'disconnect', 'capabilities', 'pilot', 'pilotStatus', 'receptorProof', ...retiroDispatchActions].includes(parsed.data.action)) return
   if (path === ojvIntakePath && ['pilot', 'pilotStatus', 'receptorProof', ...retiroDispatchActions].includes(parsed.data.action)) return
-  if (parsed.data.action === 'readPdf' && new URL(sender.url).pathname !== ojvIntakePath) return
+  if (productionRetiro && path !== workspacePath && ['receptorProof', ...retiroDispatchActions].includes(parsed.data.action)) return
+  if (parsed.data.action === 'readPdf' && path !== ojvIntakePath) return
   dispatch(parsed.data, sender).then(respond, () => respond(denied('extension', 'No se pudo conectar con la pestaña OJV.')))
   return true
 })
 
 chrome.runtime.onConnectExternal?.addListener(port => {
   const { sender } = port
-  if (port.name !== retiroPortName || !validAppSender(sender) || new URL(sender.url).pathname === ojvIntakePath) {
+  if (port.name !== retiroPortName || !validAppSender(sender)) {
+    port.disconnect()
+    return
+  }
+  const path = new URL(sender.url).pathname
+  if (path === ojvIntakePath || (productionRetiro && path !== workspacePath)) {
     port.disconnect()
     return
   }

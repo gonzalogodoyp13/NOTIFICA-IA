@@ -56,12 +56,12 @@ if (productionPilot) {
   manifest.action.default_title = 'Vincular OJV con el piloto de Retiro de Notifica IA'
 }
 if (nativeConfirm) {
-  manifest.version = productionPilot ? '0.8.4' : '0.8.3'
+  manifest.version = productionPilot ? '0.8.5' : '0.8.3'
   manifest.permissions.push('nativeMessaging')
 }
 const { protocol, hostname } = new URL(origin)
-manifest.externally_connectable.matches = [`${protocol}//${hostname}/retiros-y-devoluciones*`, `${protocol}//${hostname}/roles/*`, `${protocol}//${hostname}/demandas/nueva*`]
-if (productionPilot) manifest.externally_connectable.matches = [manifest.externally_connectable.matches[0]]
+manifest.externally_connectable.matches = [`${protocol}//${hostname}/retiros-y-devoluciones*`, `${protocol}//${hostname}/roles/*`]
+if (!productionPilot) manifest.externally_connectable.matches.push(`${protocol}//${hostname}/demandas/nueva*`)
 if (target === '--store') delete manifest.key
 
 // Compile both bundles before touching a directory that Chrome may already use.

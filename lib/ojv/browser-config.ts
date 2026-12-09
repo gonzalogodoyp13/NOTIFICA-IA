@@ -37,6 +37,12 @@ export function getOjvProductionRetiroPilot(actor: Parameters<typeof configuredR
   return config && configuredReceptorFor(process.env.OJV_RECEPTOR_BINDINGS, actor) ? config : null
 }
 
+export function getOjvRoleBrowserConfig(actor: Parameters<typeof configuredReceptorFor>[1] | null) {
+  const config = getOjvBrowserConfig()
+  const pilot = actor && getOjvProductionRetiroPilot(actor)
+  return config && pilot ? { ...config, extensionId: pilot.extensionId } : config
+}
+
 export function getOjvAutofillModel() {
   const model = process.env.OJV_AUTOFILL_MODEL?.trim()
   return model && process.env.AI_GATEWAY_API_KEY?.trim() ? model : null
