@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { requestOjvBrowser } from '@/lib/ojv/browser-client'
-import { type OjvBrowserConfig } from '@/lib/ojv/browser-protocol'
+import { appOrigin, type OjvBrowserConfig } from '@/lib/ojv/browser-protocol'
 import { receptorChallenge, receptorProof, type receptorCheckRequest } from '@/lib/ojv/receptor-proof'
 import type { z } from 'zod'
 
@@ -52,7 +52,7 @@ export default function Workspace({ config, scope, children }: {
         ready(supported)
         supportProfile(supported && 'receptorCheck' in result && result.receptorCheck === true)
         const desktop = supported && 'retiroDesktop' in result && result.retiroDesktop === true
-        const assisted = supported && 'retiroAssisted' in result && result.retiroAssisted === true
+        const assisted = config.origin === appOrigin && supported && 'retiroAssisted' in result && result.retiroAssisted === true
         supportRetiro(desktop ? 'desktop' : assisted ? 'assisted' : null)
         report(supported ? 'Conexión comprobada · Extensión ' + result.version +
           (desktop && config.retiroDispatch ? ' · Retiro Civil con el asistente de Windows.'

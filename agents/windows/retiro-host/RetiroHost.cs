@@ -10,9 +10,11 @@ using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Automation;
 
-internal static class RetiroHost
+internal static partial class RetiroHost
 {
+#if RETIRO_FIXTURE
     private const string Extension = "chrome-extension://gdgaiglmihpbokmmniiamlchcldnjhel/";
+#endif
     private const string Marker = "Retirar · Notifica IA ";
     private const string OJV = "oficinajudicialvirtual.pjud.cl";
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -21,12 +23,14 @@ internal static class RetiroHost
     private static int Main(string[] args)
     {
         SetProcessDpiAwarenessContext(new IntPtr(-4));
+#if RETIRO_FIXTURE
         if (args.Length == 2 && args[0] == "--fixture")
         {
             var result = Click(args[1], Now() + 10000, true);
             Console.WriteLine(result);
             return result == "clicked" ? 0 : 1;
         }
+#endif
         if (args.Length == 0 || args[0] != Extension) return 1;
         using (var input = new BinaryReader(Console.OpenStandardInput(), Encoding.UTF8))
         using (var output = new BinaryWriter(Console.OpenStandardOutput(), Encoding.UTF8))

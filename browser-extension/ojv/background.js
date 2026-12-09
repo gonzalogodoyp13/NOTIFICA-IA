@@ -1,4 +1,4 @@
-import { workspacePath, appOrigin, browserAction, browserBridge, browserCompetencia, ojvIntakePath, ojvOrigin, retiroDispatchActions, retiroPortName } from '../../lib/ojv/browser-protocol'
+import { workspacePath, appOrigin, browserAction, browserBridge, browserCompetencia, ojvIntakePath, ojvOrigin, productionAppOrigin, retiroDispatchActions, retiroPortName } from '../../lib/ojv/browser-protocol'
 import { ojvProfile } from '../../lib/ojv/competencia'
 
 const pairLifetime = 10 * 60_000
@@ -7,7 +7,9 @@ const pendingKey = 'ojvPending'
 const allowedAppOrigin = typeof __OJV_BUILD_ORIGIN__ === 'string' ? __OJV_BUILD_ORIGIN__ : appOrigin
 const activeRetiro = new Map()
 const desktopRetiro = typeof __OJV_NATIVE_CONFIRM_ENABLED__ !== 'undefined' && __OJV_NATIVE_CONFIRM_ENABLED__
-const desktopHost = 'cl.notificaia.retiro_pilot'
+const desktopHost = allowedAppOrigin === productionAppOrigin
+  ? 'cl.notificaia.retiro_production_pilot'
+  : 'cl.notificaia.retiro_pilot'
 
 function isAppUrl(value) {
   if (!value) return false

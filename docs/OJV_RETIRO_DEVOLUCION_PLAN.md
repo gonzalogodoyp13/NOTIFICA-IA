@@ -822,3 +822,11 @@ Compile the helper with `agents/windows/retiro-host/build.ps1` and register the 
 One click on **Confirmar retiro en Notifica IA** started the test. Extension **0.8.3** saved the actuación, which was visible in the OJV row when the second confirmation dialog opened. The registered Windows helper clicked the final **Retirar** button with no operator click in OJV. Notifica IA reported **“OJV confirmó el retiro. El registro coincide en Pendientes.”** OJV displayed a **1 Principal** pending detail dated **07-12-2026** with the exact litigante and actuación. The journal recorded one new operation with `PREPARED → DISPATCHED → ACKNOWLEDGED`.
 
 The test created one real Retiro. The record was left in OJV for the user to manage. The localhost live authorization route was disabled after the test and returned HTTP **404**. This result verifies the local Windows Civil Retiro pilot. Production release and live Devolución remain pending.
+
+### 5.22 Account-scoped production Retiro pilot
+
+The canonical production site can expose **Retiros y Devoluciones** to a receptor enrolled through `OJV_RECEPTOR_BINDINGS`. The server matches both the authenticated account and office. Enable the receptor check and Retiro authorization in the Vercel Production environment only. Set a separate production dispatch key, receptor key and challenge secret. Use `OJV_RETIRO_PILOT_EXTENSION_ID` for the private Windows pilot and retain the existing production extension ID for the other OJV features.
+
+Build the dedicated extension with `npm run ojv:browser:build -- --production-pilot`, `OJV_NATIVE_CONFIRM_ENABLED=true`, the two production public keys and the separate Chrome extension public key in `OJV_RETIRO_PILOT_EXTENSION_PUBLIC_KEY`. Load that build in the enrolled Chrome profile. Pass the pilot extension ID as `-ProductionPilotExtensionId` when building and registering the Windows helper. The helper uses a separate Chrome native messaging registration. Chrome pairs the pilot only with the production Retiro workspace. The standard production and store builds keep dispatch disabled.
+
+Verify the connection and receptor before selecting the test case. Review one Civil Retiro, confirm it in Notifica IA, and compare the OJV acknowledgment and exact **Pendientes** record with the journal. Live Devolución stays outside this pilot.

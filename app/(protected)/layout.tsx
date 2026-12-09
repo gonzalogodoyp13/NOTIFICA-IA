@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { AuthResolutionError, getCachedAuthenticatedUser } from '@/lib/auth-server'
 import { getAbogadoAccount } from '@/lib/auth/abogadoAccount'
 import { isOjvMockEnabled } from '@/lib/ojv/connector'
+import { getOjvProductionRetiroPilot } from '@/lib/ojv/browser-config'
 import TopBar from './_components/TopBar'
 import ProtectedQueryProvider from './_components/ProtectedQueryProvider'
 
@@ -35,7 +36,7 @@ export default async function ProtectedLayout({
   return (
     <ProtectedQueryProvider key={`${user.id}:${user.officeId}`} userId={user.id} officeId={user.officeId}
       initialCacheRevision={user.officeCacheRevision} ojvMockEnabled={isOjvMockEnabled()}>
-      <TopBar />
+      <TopBar showOjvWorkspace={process.env.NEXT_PUBLIC_OJV_WORKSPACE === 'true' || !!getOjvProductionRetiroPilot(user)} />
       <main>{children}</main>
     </ProtectedQueryProvider>
   )

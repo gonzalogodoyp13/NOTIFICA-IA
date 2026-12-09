@@ -1,14 +1,14 @@
 import type { NextRequest } from 'next/server'
 import { createPrivateKey } from 'node:crypto'
 import { ApiError, apiSuccess, parseApiInput, withApiUser } from '@/lib/api/server'
-import { getOjvBrowserConfig } from '@/lib/ojv/browser-config'
+import { getOjvRetiroBrowserConfig } from '@/lib/ojv/browser-config'
 import { configuredReceptorFor } from '@/lib/ojv/receptor-check'
 import { authorizeLiveRetiro } from '@/lib/ojv/retiro-journal'
 import { retiroLiveAuthorizationRequest } from '@/lib/ojv/retiro-operation'
 
 export function POST(request: NextRequest) {
-  if (process.env.NODE_ENV !== 'development' || process.env.OJV_RETIRO_AUTHORIZATION_ENABLED !== 'true' ||
-    !getOjvBrowserConfig()?.receptorCheck) return new Response(null, { status: 404 })
+  const config = getOjvRetiroBrowserConfig()
+  if (!config || request.nextUrl.origin !== config.origin) return new Response(null, { status: 404 })
   return withApiUser(request, 'ojv.retiro.authorize', async actor => {
     const input = parseApiInput(retiroLiveAuthorizationRequest, await request.json().catch(() => null))
     const secret = process.env.OJV_RECEPTOR_CHECK_SECRET?.trim()
