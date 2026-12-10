@@ -10,8 +10,8 @@ const options = [
 
 type AccountType = typeof options[number]['value']
 
-export default function RegistrationForm({ terms }: { terms: { url: string; version: string } | null }) {
-  const [type, setType] = useState<AccountType>('abogado')
+export default function RegistrationForm({ terms, initialType = 'abogado' }: { initialType?: AccountType; terms: { url: string; version: string } | null }) {
+  const [type, setType] = useState<AccountType>(initialType)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState('')

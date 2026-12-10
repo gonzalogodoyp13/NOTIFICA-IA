@@ -1,140 +1,81 @@
-import { ArrowRight, BriefcaseBusiness, Files, Landmark, ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ArrowRight, ArrowDown, Landmark, Route, MapPin } from 'lucide-react'
 import { getSession } from '@/lib/auth-server'
 import { getAbogadoAccount } from '@/lib/auth/abogadoAccount'
-import Link from 'next/link'
+import Integrations from './Integrations'
+import Journey from './Journey'
+import s from './landing.module.css'
 
 export const dynamic = 'force-dynamic'
-
-const highlights = [
-  {
-    title: 'Gestion centralizada',
-    description: 'Consulta roles, diligencias y documentos desde una sola plataforma operativa.',
-    icon: Files,
-  },
-  {
-    title: 'Trabajo diario mas claro',
-    description: 'Reduce busquedas manuales con vistas ordenadas para la oficina receptora.',
-    icon: BriefcaseBusiness,
-  },
-  {
-    title: 'Seguimiento confiable',
-    description: 'Mantiene registro visual y administrativo de cada gestion en curso.',
-    icon: ShieldCheck,
-  },
-]
-
-export default async function Home() {
-  const session = await getSession()
-
-  if (session) {
-    redirect('/dashboard')
-  }
-  if (await getAbogadoAccount()) redirect('/abogados')
-
-  return (
-    <div className="app-shell">
-      <section className="page-frame py-8 sm:py-12">
-        <div className="soft-grid app-section relative overflow-hidden px-6 py-10 sm:px-10 sm:py-14">
-          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-blue-100/70 to-transparent" />
-          <div className="relative grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-blue-800">
-                <Landmark className="h-4 w-4" />
-                Plataforma para oficinas receptoras
-              </div>
-              <h1 className="hero-title hero-display mt-6 text-balance">
-                Una interfaz judicial mas sobria, clara y lista para el trabajo diario.
-              </h1>
-              <p className="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-                NOTIFICA IA organiza el trabajo operativo del tribunal con una presentacion
-                profesional, moderna y enfocada en rapidez visual para empleados de oficina.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-[0_20px_40px_-24px_rgba(15,23,42,0.85)] hover:bg-slate-800"
-                >
-                  Ingresar al sistema
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link href="/crear-cuenta" className="rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-blue-800 shadow-sm hover:bg-blue-50">
-                  Crear cuenta
-                </Link>
-              </div>
-            </div>
-
-            <div className="app-panel relative overflow-hidden p-6 sm:p-8">
-              <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 opacity-95" />
-              <div className="relative mt-10">
-                <div className="rounded-[24px] border border-slate-200 bg-white/95 p-5 shadow-[var(--shadow-sm)]">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                        Estado del sistema
-                      </div>
-                      <h2 className="mt-2 text-xl font-semibold text-slate-950">
-                        Operacion estable
-                      </h2>
-                    </div>
-                    <span className="status-pill border-emerald-200 bg-emerald-50 text-emerald-700">
-                      Conectado
-                    </span>
-                  </div>
-
-                  <div className="mt-6 space-y-3">
-                    <StatusRow label="API principal" value="Disponible" tone="success" />
-                    <StatusRow label="Base de datos" value="Configurar" tone="muted" />
-                    <StatusRow label="Auditoria" value="Lista" tone="success" />
-                  </div>
-                </div>
-
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  {highlights.map(item => {
-                    const Icon = item.icon
-                    return (
-                      <div key={item.title} className="app-panel-muted p-4">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-900 text-white">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <h3 className="mt-4 text-sm font-semibold text-slate-900">{item.title}</h3>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
+export const metadata = {
+  title: 'Notifica IA | Software para receptores judiciales en Chile',
+  description: 'Organiza roles, planifica tu ruta de diligencias y gestiona documentos y recibos desde tu oficina receptora.',
 }
 
-function StatusRow({
-  label,
-  value,
-  tone,
-}: {
-  label: string
-  value: string
-  tone: 'success' | 'muted'
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-      <span className="text-sm font-medium text-slate-600">{label}</span>
-      <span
-        className={[
-          'status-pill',
-          tone === 'success'
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-            : 'border-slate-200 bg-white text-slate-600',
-        ].join(' ')}
-      >
-        {value}
-      </span>
-    </div>
-  )
+const consult = '/crear-cuenta?perfil=receptor'
+const questions = [
+  ['¿Cómo se conecta con el Poder Judicial?', 'Con la extensión de Chrome y tu sesión iniciada en la Oficina Judicial Virtual, puedes consultar folios y PDF de causas civiles compatibles. Para retirar o devolver una causa, realiza la gestión en la OJV.'],
+  ['¿Puedo emitir boletas del SII?', 'En Notifica IA puedes preparar recibos y organizar la cobranza. La emisión de la boleta de honorarios electrónica se realiza en el portal del SII.'],
+  ['¿Qué papel tiene la inteligencia artificial?', 'Nuestra visión es usar IA para reducir la digitación y facilitar la revisión de antecedentes. Hoy puedes ahorrar trabajo con plantillas de estampos y planificación de rutas. Tú revisas los documentos y decides qué firmar.'],
+  ['¿Cómo empiezo a usar Notifica IA?', 'Selecciona “Quiero conocer el sistema”, completa tus datos y te contactaremos para conversar sobre el trabajo de tu oficina y coordinar el acceso.'],
+  ['¿Qué puedo consultar antes de salir a terreno?', 'Puedes revisar los antecedentes del rol, las diligencias pendientes y los domicilios que forman parte de tu ruta del día.'],
+  ['¿Puedo encargar diligencias como abogado?', <>Sí. En el <Link href="/crear-cuenta">registro de abogados</Link>, selecciona “Quiero encargar” para crear tu cuenta.</>],
+] as const
+
+function RoutePreview() {
+  return <figure className={s.preview} aria-label="Ejemplo ilustrativo de una ruta en Santiago">
+    <svg viewBox="0 0 540 460" aria-hidden="true" className="w-full">
+      <defs>
+        <pattern id="blocks" width="118" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+          <rect width="118" height="92" fill="#fafcff"/>
+          {[[3,3,43,32],[51,3,59,32],[3,40,70,44],[78,40,32,44]].map(([x,y,width,height])=>
+            <rect key={x+y} {...{x,y,width,height}} rx="4" fill="#dce6f3" stroke="#d1deec"/>)}
+        </pattern>
+      </defs>
+      <rect width="540" height="460" fill="url(#blocks)"/>
+      <path fill="#b7dfce" d="M0 60L87 32 111 105 0 141ZM390 316l134-44 25 91-130 42ZM243 0h93l-62 58Z"/>
+      <path d="M-20 275Q155 244 260 152T560 39" fill="none" stroke="white" strokeWidth="37"/>
+      <path d="M-20 275Q155 244 260 152T560 39" fill="none" stroke="#96cdf4" strokeWidth="21"/>
+      <path d="M40 460L540 120M170 0L320 460" stroke="white" strokeWidth="13"/>
+      <g fill="#546980" fontSize="16" fontWeight="600">
+        <text x="57" y="178">Santiago</text><text x="333" y="203">Providencia</text>
+        <text x="394" y="390">Ñuñoa</text>
+      </g>
+      {[13,7].map(w=><path key={w} d="M110 216L215 182 192 111 291 79 325 184 267 224 287 286 430 239 447 291" fill="none" stroke={w===13?'white':'#1659dc'} strokeWidth={w} strokeLinejoin="round"/>)}
+      {[[110,216],[291,79],[447,291]].map(([x,y],i)=><g key={x} transform={`translate(${x} ${y})`}>
+        <path d="M0 2C-5-6-22-19-22-34a22 22 0 1 1 44 0C22-19 5-6 0 2Z" fill="#154fc6" stroke="white" strokeWidth="3"/>
+        <text y="-27" textAnchor="middle" fontSize="20" fontWeight="800" fill="white">{i+1}</text>
+      </g>)}
+    </svg>
+    <figcaption><strong className="flex items-center gap-3"><Route color="#1859ce"/>Ruta del día</strong>
+      <small>3 diligencias · Santiago</small>
+      <div className="mt-3 flex items-center gap-2 border-t pt-3"><MapPin size={17}/> Próxima visita · Providencia</div>
+    </figcaption>
+  </figure>
+}
+
+export default async function Home() {
+  if (await getSession()) redirect('/dashboard')
+  if (await getAbogadoAccount()) redirect('/abogados')
+  return <div className={s.home}>
+    <header><div className={s.wrap}>
+      <Link className={s.logo} href="/"><Landmark/>NOTIFICA IA</Link>
+      <nav><a href="#funciones">Cómo funciona</a><a href="#ahorro">Calcula tu ahorro</a><a href="#preguntas">Preguntas frecuentes</a><Link href="/crear-cuenta">Soy abogado</Link></nav>
+      <Link href="/login">Iniciar sesión <ArrowRight size={17}/></Link>
+    </div></header>
+    <section className={s.hero}><div className={s.wrap}>
+      <div><span className={s.label}>Para receptores judiciales de Chile</span>
+        <h1>Todo lo que un receptor judicial necesita en un solo lugar.</h1>
+        <p>Desde la primera consulta al Poder Judicial hasta el último cobro, lleva cada causa en un solo lugar. Arma rutas más cortas, prepara estampos sin volver a digitar y firma con tu certificado electrónico.</p>
+        <div className={s.actions}><Link className={s.button} href={consult}>Quiero conocer el sistema <ArrowRight size={19}/></Link><a href="#funciones">Ver cómo funciona <ArrowDown size={17}/></a></div>
+      </div><RoutePreview/>
+    </div></section>
+    <Integrations/>
+    <Journey/>
+    <section id="preguntas" className={s.wrap}><h2>Preguntas frecuentes</h2>
+      {questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+    </section>
+    <footer><div className={s.wrap}><h2>Conversemos sobre tu oficina</h2><Link className={s.button} href={consult}>Quiero conocer el sistema <ArrowRight size={19}/></Link><Link href="/crear-cuenta">Soy abogado</Link></div></footer>
+  </div>
 }

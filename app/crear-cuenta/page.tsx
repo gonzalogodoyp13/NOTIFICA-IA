@@ -7,7 +7,8 @@ import RegistrationForm from './RegistrationForm'
 export const metadata: Metadata = { title: 'Crear cuenta | NOTIFICA IA' }
 export const dynamic = 'force-dynamic'
 
-export default function RegistrationPage() {
+export default async function RegistrationPage({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
+  const receptor = (await searchParams).perfil === 'receptor'
   return (
     <div className="app-shell">
       <div className="page-frame py-6 sm:py-10">
@@ -23,8 +24,8 @@ export default function RegistrationPage() {
             </div>
           </aside>
           <section className="app-section p-5 sm:p-8 lg:p-10" aria-labelledby="registration-title">
-            <h1 id="registration-title" className="page-title">Crear cuenta</h1>
-            <RegistrationForm terms={abogadoTerms()} />
+            <h1 id="registration-title" className="page-title">{receptor ? 'Consulta para tu oficina' : 'Crear cuenta'}</h1>
+            <RegistrationForm key={String(receptor)} initialType={receptor ? 'receptor' : 'abogado'} terms={abogadoTerms()} />
             <p className="mt-7 border-t border-slate-200 pt-5 text-sm text-slate-600">
               ¿Ya tienes una cuenta?{' '}
               <Link className="font-semibold text-blue-800 underline underline-offset-4" href="/login">Iniciar sesión</Link>
