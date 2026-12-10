@@ -1,6 +1,6 @@
 # Ruta del día — Notifica IA implementation handoff
 
-**Status.** Google Routes API is connected and verified locally. The dashboard module, route planning, and field workflow are ready for implementation.
+**Status.** Ruta del día is live. The original handoff is preserved below. Jump to [Actual implementation](#actual-implementation) for the shipped behavior, code paths, and release notes.
 
 ## Product goal
 
@@ -60,10 +60,69 @@ Notifica Legal publicly advertises routing with Google Maps. The observed workfl
 
 ## Repository startup for the next chat
 
-Start with Execution 1. Before implementation or schema-dependent edits, follow the repository’s Prisma startup sequence in order. If Windows locks the Prisma engine DLL during generation, clear the lock safely and rerun `prisma generate`. The repository forbids `prisma migrate dev` unless explicitly requested.
+Before implementation or schema-dependent edits, follow the repository’s Prisma startup sequence in order. If Windows locks the Prisma engine DLL during generation, clear the lock safely and rerun `prisma generate`. The repository forbids `prisma migrate dev` unless explicitly requested.
 
 ```powershell
 prisma migrate status
 prisma migrate deploy
 prisma generate
 ```
+
+---
+
+## Actual implementation
+
+**Shipped December 3, 2026.** The first production release was [`37f80d2`](https://github.com/gonzalogodoyp13/NOTIFICA-IA/commit/37f80d2ad4f388973226760f3eff122b90860bc7). The feature is available at [Ruta del día](https://www.notificaia.cl/ruta-del-dia) after sign-in. The four Execution sections above record the original design and acceptance criteria. Use the sections below to understand the shipped behavior.
+
+### 1. Dashboard and visit selection
+
+- [DashboardCockpit.tsx](../app/(protected)/dashboard/DashboardCockpit.tsx) shows **Crear ruta** or **Continuar ruta** based on whether the signed-in user has saved a route for the current Santiago date. [The route page](../app/(protected)/ruta-del-dia/page.tsx) loads the picker when there is no saved route and the field view when there is one. `/ruta-del-dia?modo=plan` opens the saved plan for editing.
+- [VisitPicker.tsx](../app/(protected)/ruta-del-dia/VisitPicker.tsx) groups candidates by diligencia, filters by ROL or name and comuna, and lets the receptor select individual visits. Incomplete addresses remain visible for review. The picker keeps its selection when the receptor goes back from address review.
+- [service.ts](../lib/ruta-del-dia/service.ts) queries diligencias in the user's office in `pendiente` or `completada` state under roles in `pendiente` or `en_proceso` state. [candidates.ts](../lib/ruta-del-dia/candidates.ts) excludes voided notifications via the query and filters out active notifications with a saved execution date or a valid estampo. A recibo alone is insufficient. Candidates use `notification:<id>` for an existing notification and `recipient:<id>` for an uncovered recipient. A legacy notification with an unresolved recipient suppresses new recipient candidates for that diligencia to avoid suggesting duplicates. A diligencia with neither recipients nor notifications can still appear for review.
+
+### 2. Address review and confirmed destinations
+
+- [AddressReview.tsx](../app/(protected)/ruta-del-dia/AddressReview.tsx) keeps the demanda address and unit or access details visible. It creates an editable lookup string separately. [addresses.ts](../lib/ruta-del-dia/addresses.ts) normalizes the lookup, evaluates provider matches against the expected address, and groups visits at the same confirmed navigation point. Partial, approximate, nonspecific, or conflicting results prompt review.
+- [googleAddressLookup.ts](../lib/ruta-del-dia/googleAddressLookup.ts) uses Routes API first and can enrich the lookup with Geocoding API v4 when configured. The receptor can confirm an address or landmark, paste coordinates as a **Punto de referencia**, or leave the visit pending. Google results saved to the plan use a place ID and label. Manually chosen pins use coordinates and a user-facing label. A shared stop retains each visit's original address and unit details.
+
+### 3. Route planning, real street map, and saving
+
+- [RoutePlanner.tsx](../app/(protected)/ruta-del-dia/RoutePlanner.tsx) lets the receptor confirm the office address from `Office.pdfReceptorDireccionLinea` or enter a different address. Fixed routing can return to the start, end at a selected stop, or end at another address. Google can reorder intermediate stops. The receptor can adjust the order manually while respecting fixed stops, defer visits, and save a fixed route without optimizing. The limit is 25 physical stops.
+- **Parada más lejana y vuelta a la oficina** uses [googleRoutePlanning.ts](../lib/ruta-del-dia/googleRoutePlanning.ts) to compare driving times from the office with Compute Route Matrix. The first stop is the farthest by driving time. Compute Routes orders the remaining stops for the return leg. The planner identifies unreachable stops and shows the first-leg estimate when available. Temporary provider failures leave the draft available for retry.
+- **Recorrido** is a noninteractive Google Maps Static image rendered inside [RouteMapPreview.tsx](../app/(protected)/ruta-del-dia/RouteMapPreview.tsx). It shows real streets in grayscale, a blue line from actual Routes API driving polylines, and stop markers. The preview request uses the current order, and optimization can return its own image for the optimized order. An unavailable image leaves the route controls usable. Changes to the draft clear the old optimization preview. The image is generated on demand and kept out of the saved route.
+- The UI follows the app's navy, teal, slate, and blue palette. Selected visits, confirmed destinations, and the next field stop receive stronger emphasis. On desktop the planner shows the map alongside its settings. On phone-width screens it puts the map above the controls.
+
+### 4. Field workflow and existing case records
+
+- [FieldRouteView.tsx](../app/(protected)/ruta-del-dia/FieldRouteView.tsx) highlights the next unskipped stop with a pending or started visit. It shows progress, other stops, and visits outside the route. **Ir** opens one destination in Google Maps using its confirmed place ID or pin. The Google Maps directions link omits the origin so Maps can use the phone's current location. Skipping and restoring a stop preserves its individual visit states.
+- [fieldService.ts](../lib/ruta-del-dia/fieldService.ts) checks live diligencia, recipient, notification, and document state before applying an action. Planning does not create notifications. **Iniciar visita** reuses an unambiguous active notification or creates one through [createNotification.ts](../lib/workflow/createNotification.ts) after validating the recipient. Ambiguous, voided, or unavailable records send the receptor back to the diligencia for review.
+- **Confirmar visita realizada** requires a saved execution date. An existing valid estampo can also mark a visit as recorded. Route progress is separate from the final notification workflow status and from the actual result, including **Búsqueda negativa**. The [field link builder](../lib/ruta-del-dia/fieldRoute.ts) opens the existing case workflow at the appropriate step with `fromRuta=1`. The case workspace shows **Volver a Ruta del día** for that link.
+
+### Persistence and API entry points
+
+The Prisma model `RutaDiaria` maps to `public.rutas_diarias` with the composite key `(officeId, userId, fecha)`. The feature computes the day in `America/Santiago`. The saved JSON contains settings, ordered stops, original visit snapshots, deferred visits, and optional field progress. `direccionOficina` remembers the confirmed office address for that user. [routePlan.ts](../lib/ruta-del-dia/routePlan.ts) owns the Zod schemas. [planService.ts](../lib/ruta-del-dia/planService.ts) resolves visit IDs against office-scoped records on save and retains still-relevant field progress during edits.
+
+Plan saves use the expected revision and return HTTP 409 on stale writes. Field actions lock the route row and check its revision before updating it. An action that can create a notification takes the existing office workflow lock before the route row and commits notification creation and route progress together.
+
+| Endpoint | Responsibility |
+| --- | --- |
+| `POST /api/ruta-del-dia/addresses` | Look up an editable navigation address. |
+| `POST /api/ruta-del-dia/optimize` | Return an ordered route, driving estimates, and a map URL when available. |
+| `POST /api/ruta-del-dia/map-preview` | Generate an image URL for the current order. |
+| `PUT /api/ruta-del-dia/plan` | Create or revise today's route for the authenticated user and office. |
+| `POST /api/ruta-del-dia/field` | Start or record a visit, or skip or restore a stop. |
+
+The endpoints use the shared authenticated API wrapper and validate input on the server. The [table migration](../prisma/migrations/20261202000000_ruta_del_dia/migration.sql) enables RLS and revokes access from Supabase API roles. The [runtime-access migration](../prisma/migrations/20261203000000_ruta_del_dia_runtime_access/migration.sql) grants SELECT, INSERT, and UPDATE to `notifica_runtime` and adds its RLS policy. The application enforces office and user ownership on each route operation.
+
+### Production configuration and verification
+
+- Vercel Production has `GOOGLE_ROUTES_API_KEY` and `GOOGLE_MAPS_STATIC_API_KEY`. The Routes key stays on the server. The Static Maps key is separate because the browser requests the image directly from Google. Restrict it to Maps Static API and approved website referrers. `GOOGLE_GEOCODING_API_KEY` and `GOOGLE_MAPS_STATIC_SIGNING_SECRET` are optional server-side settings. Put local values in Git-ignored `.env.local`. Keep key values out of the repository and logs.
+- [routeMap.ts](../lib/ruta-del-dia/routeMap.ts) constructs the image URL and optionally signs it. [next.config.js](../next.config.js) allows the Maps Static image origin for `/ruta-del-dia` when the image key is configured. **Known limitation.** The planner offers **Mi ubicación**, but the current site-wide `Permissions-Policy` disables browser geolocation. Use the office or manual start on production unless that policy is updated and verified. The external **Ir** Maps link is independent of this browser permission.
+- The first release was staged and promoted through Vercel because automatic deployment from `main` is disabled and the older GitHub QA workflow references a retired Supabase environment. Production migration history also includes SII test migrations outside `main`. For this release, the pending Ruta del día permission migration was verified and applied without changing those records or merging the SII branch.
+- Release verification covered 610 passing integration tests, TypeScript, a production Vercel build, live health and sign-in checks, and a rollback-only insert, update, and read under `notifica_runtime`. Google Maps Static returned image responses for both production referrers. Browser checks used sample visits for selection, review, planning, and the mobile field view. A signed-in production route using the live Google integration was outside those release checks.
+
+### Where to start when making changes
+
+1. Read [the route page](../app/(protected)/ruta-del-dia/page.tsx), the relevant screen, and its corresponding service. Follow the repository Prisma startup rule above before implementation or schema-dependent work.
+2. Run the matching `tests/integration/ruta-del-dia-*.test.ts` suites for candidates, addresses, Google lookup, planning, the map, and field actions. For shared notification changes, also run `role-workflow-and-dates.test.ts` and `pdf-workflow-fixes.test.ts`.
+3. With sample visits, verify a missing address, a corrected address, a reference pin, multiple visits at one stop, saving and reopening, a stale revision, and skipping and restoring a stop. In a signed-in environment, confirm the map matches the order shown and check that **Ir** and **Volver a Ruta del día** connect to the intended destination and workflow.

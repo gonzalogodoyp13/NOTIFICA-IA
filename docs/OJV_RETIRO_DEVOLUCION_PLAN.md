@@ -565,9 +565,9 @@ Track implementation links, tests, pilot evidence and remaining limitations here
 |---|---|---|
 | 1 | Portal discovery and shared workspace | [Shared shell, fixtures and Civil observations](OJV_PHASE_ONE.md). Partial live verification. No release or court writes. |
 | 2 | Read-only Retiro and Devolución pilot | [Local pilot](OJV_PHASE_TWO.md) behind flags. Paired Civil reads, corrected grids and page transitions verified with 0.7.1. No external rollout. |
-| 3 | Secure operations and live Retiro | Durable Retiro simulation verified in §5.5. Live creation gated. |
+| 3 | Secure operations and live Retiro | Durable simulation verified in §5.5. Live Civil Retiro verified and released for the enrolled account through the private Windows pilot in §5.22. |
 | 4 | Signed documents and live Devolución | Devolución simulation verified in §5.6. Live upload, closure and elimination gated. |
-| 5 | Release and expansion | Planned |
+| 5 | Release and expansion | Account-scoped production pilot released. Documentos pairing verified in §5.23. Production folio retrieval, wider rollout and live Devolución remain pending. |
 
 ---
 
@@ -832,3 +832,19 @@ Build the dedicated extension with `npm run ojv:browser:build -- --production-pi
 Verify the connection and receptor before selecting the test case. Review one Civil Retiro, confirm it in Notifica IA, and compare the OJV acknowledgment and exact **Pendientes** record with the journal. Live Devolución stays outside this pilot.
 
 **Production result, December 9, 2026.** Commit `1f2ac8e` was deployed to the canonical production site. Chrome extension **0.8.4** verified the Windows helper and matched the signed-in OJV receptor to the enrolled account. The test case offered only **0 Principal**, which the user explicitly authorized. Before the test, **Pendientes** contained an earlier **Embargo**. One confirmation in Notifica IA created the reviewed **Notificación de demanda**. The extension found the exact new record in **Pendientes**, the OJV detail confirmed the expected demandado and actuación, and the journal contained one new operation ending in `ACKNOWLEDGED`. Production access remains enabled for the enrolled account and private Windows pilot.
+
+### 5.23 Documentos pairing and folio verification
+
+**December 9, 2026.** Commit `51b9d33` deployed the **Documentos** pairing fix to the canonical production site. The role page now uses the same private production extension as **Retiros y Devoluciones** for the enrolled account. After reloading the existing extension to **0.8.5**, the **Documentos** pairing request reached the extension and the icon on the signed-in OJV tab showed **OK**. Live Retiro dispatch stays in **Retiros y Devoluciones**.
+
+The folio lookup for the tested Civil role remains unverified. A direct search for the same role in OJV's **Mi Consulta de Receptor** returned **“El receptor no tiene habilitado este tribunal.”** To finish verification, use a role from a tribunal enabled for that receptor, confirm that the folio list loads in **Documentos**, and open one folio PDF.
+
+### 5.24 Extension updates and production releases
+
+1. Develop on a branch and test the localhost build in the existing **OJV Pilot** folder. In `chrome://extensions`, reload that extension and refresh the Notifica IA and OJV tabs. Pair again from the Notifica IA tab if needed.
+2. Merge the tested changes into `main` once. When the extension changes, build the production package from that commit into the existing **OJV Production Pilot** folder. Reuse its Chrome extension key and ID, then reload its existing Chrome card. Use **Load unpacked** for the initial installation. Rebuild the Windows helper when its code changes.
+3. When the website changes, deploy the validated commit to Vercel. If a change affects both the site and extension, use the same commit for both builds and verify the affected production flow after updating both.
+
+GitHub release validation runs without a hosted QA database. It validates the Prisma schema, runs lint and TypeScript checks, checks the application architecture, and runs the integration suite. GitHub Actions still lacks production deployment credentials. For `51b9d33`, the validation-only run passed, and Vercel built and deployed the exact commit directly to the canonical production domain. [GitHub validation run](https://github.com/gonzalogodoyp13/NOTIFICA-IA/actions/runs/48389704800)
+
+Private Chrome Web Store distribution remains a future step for automatic updates. Once the production pilot has a private listing and its Store extension ID is configured in the site and Windows helper, publish later versions to that same listing.
